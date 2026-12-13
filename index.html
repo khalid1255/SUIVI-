@@ -502,8 +502,8 @@
     <input id="backup-file" type="file" accept="application/json,.json" hidden onchange="importBackup(event)">
     <div id="cloud-controls">
       <span id="cloud-user"></span>
-      <button class="btn btn-ghost" onclick="loadCloudData()">☁ Charger cloud</button>
-      <button class="btn btn-ghost" onclick="saveCloudData()">☁ Sauvegarder cloud</button>
+      <button class="btn btn-ghost" onclick="loadCloudData(event)">☁ Charger cloud</button>
+      <button class="btn btn-ghost" onclick="saveCloudData(event)">☁ Sauvegarder cloud</button>
       <button class="btn btn-ghost" onclick="signOutSuivi()">Déconnexion</button>
     </div>
     <button class="btn btn-ghost" onclick="openPeriods()">⚙ Configuration Périodes</button>
@@ -1135,7 +1135,7 @@ function validateCloudPayload(payload) {
   return !!payload && Array.isArray(payload.ste) && Array.isArray(payload.pp) &&
     !!payload.periods && typeof payload.periods === 'object';
 }
-async function loadCloudData() {
+async function loadCloudData(event) {
   const button = event && event.currentTarget;
   if (button) button.disabled = true;
   try {
@@ -1172,7 +1172,7 @@ async function loadCloudData() {
     if (button) button.disabled = false;
   }
 }
-async function saveCloudData() {
+async function saveCloudData(event) {
   const button = event && event.currentTarget;
   if (button) button.disabled = true;
   try {
