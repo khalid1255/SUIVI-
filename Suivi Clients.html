@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Compta — Tableau de Bord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0d13;
+    --surface: #141722;
+    --surface-hover: #1c2030;
+    --surface2: #1e2235;
+    --surface3: #272c44;
+    --border: #292e45;
+    --border-light: rgba(255, 255, 255, 0.08);
+    --accent: #4f7cff;
+    --accent-glow: rgba(79, 124, 255, 0.25);
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.12);
+    --red: #f43f5e;
+    --red-bg: rgba(244, 63, 94, 0.12);
+    --yellow: #f59e0b;
+    --yellow-bg: rgba(245, 158, 11, 0.12);
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --radius-sm: 6px;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    background: var(--bg); 
+    color: var(--text); 
+    font-family: var(--font); 
+    font-size: 13px; 
+    min-height: 100vh;
+    letter-spacing: -0.01em;
+  }
+
+  /* Header */
+  header { 
+    background: var(--surface); 
+    border-bottom: 1px solid var(--border); 
+    padding: 16px 28px; 
+    display: flex; 
+    align-items: center; 
+    justify-content: space-between; 
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(135deg, var(--accent), #7c5cfc);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: white;
+    box-shadow: 0 4px 12px var(--accent-glow);
+  }
+  header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  header h1 span { color: var(--accent); }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+
+  /* KPI Stats Summary Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    padding: 20px 28px 8px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(79, 124, 255, 0.4);
+  }
+  .kpi-label { font-size: 11px; text-transform: uppercase; font-weight: 600; color: var(--text2); letter-spacing: 0.5px; }
+  .kpi-value { font-size: 20px; font-weight: 800; font-family: var(--mono); color: var(--text); }
+  .kpi-sub { font-size: 11px; color: var(--text3); }
+
+  /* Navigation Tabs */
+  .tabs-bar { 
+    display: flex; 
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 10px 28px 0; 
+    border-bottom: 1px solid var(--border); 
+  }
+  .tabs { display: flex; gap: 8px; }
+  .tab { 
+    padding: 10px 24px; 
+    border-radius: var(--radius) var(--radius) 0 0; 
+    cursor: pointer; 
+    font-weight: 700; 
+    color: var(--text2); 
+    border: 1px solid transparent; 
+    border-bottom: none; 
+    transition: all .2s; 
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+  }
+  .tab.active { 
+    background: var(--surface); 
+    color: var(--accent); 
+    border-color: var(--border); 
+  }
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .tab-badge {
+    background: var(--surface2);
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text2);
+    font-weight: 600;
+  }
+  .tab.active .tab-badge {
+    background: var(--accent-glow);
+    color: var(--accent);
+  }
+
+  /* Toolbar */
+  .toolbar { 
+    padding: 16px 28px; 
+    display: flex; 
+    gap: 12px; 
+    align-items: center; 
+    flex-wrap: wrap; 
+  }
+  .btn { 
+    padding: 8px 16px; 
+    border-radius: var(--radius-sm); 
+    border: none; 
+    cursor: pointer; 
+    font-size: 12px; 
+    font-weight: 600; 
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .15s; 
+  }
+  .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary { 
+    background: linear-gradient(135deg, var(--accent), #406df5); 
+    color: #fff; 
+    box-shadow: 0 2px 10px var(--accent-glow);
+  }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-ghost { 
+    background: var(--surface2); 
+    color: var(--text); 
+    border: 1px solid var(--border); 
+  }
+  .btn-ghost:hover { background: var(--surface3); }
+  
+  .search-wrap { position: relative; }
+  .search { 
+    padding: 8px 14px 8px 32px; 
+    border-radius: var(--radius-sm); 
+    border: 1px solid var(--border); 
+    background: var(--surface2); 
+    color: var(--text); 
+    font-size: 12px; 
+    width: 240px; 
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    pointer-events: none;
+  }
+  .period-badge { 
+    margin-left: auto;
+    background: rgba(79, 124, 255, 0.08); 
+    border: 1px solid rgba(79, 124, 255, 0.3); 
+    color: var(--accent); 
+    padding: 6px 14px; 
+    border-radius: 30px; 
+    font-size: 11px; 
+    font-weight: 600; 
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Table */
+  .table-wrap { 
+    overflow-x: auto; 
+    padding: 0 28px 40px; 
+  }
+  table { 
+    width: 100%; 
+    border-collapse: separate; 
+    border-spacing: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+  th { 
+    background: var(--surface2); 
+    color: var(--text2); 
+    font-size: 11px; 
+    font-weight: 700; 
+    padding: 12px 12px; 
+    text-align: left; 
+    border-bottom: 1px solid var(--border); 
+    white-space: nowrap; 
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: sticky; 
+    top: 0; 
+    z-index: 2; 
+  }
+  th.period-col { 
+    color: var(--accent); 
+    background: rgba(79, 124, 255, 0.06);
+    border-bottom: 2px solid var(--accent); 
+  }
+  td { 
+    padding: 10px 12px; 
+    border-bottom: 1px solid var(--border); 
+    vertical-align: middle; 
+    white-space: nowrap; 
+    font-size: 12.5px;
+    transition: background .12s;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface-hover); }
+  tr.selected td { background: rgba(79, 124, 255, 0.1) !important; }
+
+  .n-col { color: var(--text3); font-size: 11px; font-weight: 600; width: 34px; text-align: center; }
+  .name-col { font-weight: 700; color: #fff; min-width: 170px; }
+
+  /* Note Cell & Styling */
+  .note-col {
+    max-width: 180px;
+    min-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text2);
+    font-size: 11.5px;
+  }
+  .note-badge {
+    background: var(--surface3);
+    color: var(--text2);
+    border: 1px dashed var(--border);
+    padding: 4px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    cursor: pointer;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .note-badge:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .note-empty {
+    color: var(--text3);
+    font-style: italic;
+    opacity: 0.6;
+  }
+
+  /* Editable cells */
+  .editable { cursor: pointer; border-radius: 4px; padding: 4px 6px; transition: background .12s; }
+  .editable:hover { background: var(--surface3); outline: 1px dashed var(--accent); }
+  .editable.editing { background: transparent; padding: 0; outline: none; }
+  .editable input { 
+    background: var(--surface3); 
+    border: 1px solid var(--accent); 
+    color: var(--text); 
+    border-radius: 4px; 
+    padding: 4px 8px; 
+    font-size: 12px; 
+    width: 100%; 
+    min-width: 90px; 
+    outline: none; 
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  /* Amounts */
+  .amt { text-align: right; font-family: var(--mono); font-weight: 500; font-size: 12px; }
+  .amt-total { color: var(--text); }
+  .amt-paid { color: var(--green); }
+  .amt-reste { color: var(--red); font-weight: 700; }
+  .amt-reste.zero { color: var(--text3); font-weight: 400; }
+
+  /* Status Badges */
+  .status { 
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: center; 
+    border-radius: 20px; 
+    padding: 3px 10px; 
+    font-size: 11px; 
+    font-weight: 700; 
+    cursor: pointer; 
+    min-width: 68px; 
+    user-select: none;
+    transition: transform .1s, filter .15s;
+  }
+  .status:hover { transform: scale(1.04); }
+  .status.fait { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+  .status.non { background: var(--red-bg); color: var(--red); border: 1px solid rgba(244, 63, 94, 0.35); }
+  .status.encours { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245, 158, 11, 0.35); }
+  .status.na { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+
+  /* Totals row */
+  .totals-row td { 
+    background: var(--surface2) !important; 
+    font-weight: 800; 
+    border-top: 2px solid var(--border); 
+    color: #fff;
+    padding: 12px;
+  }
+
+  /* Checkbox */
+  .row-check { accent-color: var(--accent); cursor: pointer; width: 15px; height: 15px; }
+
+  /* Credentials */
+  .cred-cell { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+
+  /* Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; animation: fadeIn .15s ease-out; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px; width: 560px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+  .modal h2 { font-size: 17px; margin-bottom: 20px; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+  
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: span 2; }
+  .form-group label { font-size: 11px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea { 
+    background: var(--surface2); 
+    border: 1px solid var(--border); 
+    color: var(--text); 
+    border-radius: var(--radius-sm); 
+    padding: 9px 12px; 
+    font-size: 12px; 
+    outline: none; 
+    font-family: var(--font);
+    transition: border-color .15s, box-shadow .15s; 
+  }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { 
+    border-color: var(--accent); 
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--surface3); }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  @media (max-width: 768px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .table-wrap { padding: 0 14px 20px; }
+    .toolbar { padding: 12px 14px; }
+    .tabs-bar { padding: 10px 14px 0; }
+    header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-icon">SC</div>
+    <h1>Smart <span>Compta</span> — Tableau de Bord</h1>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-ghost" onclick="openPeriods()">⚙ Configuration Périodes</button>
+  </div>
+</header>
+
+<!-- KPI Stats Cards -->
+<div class="kpi-grid" id="summary-bar"></div>
+
+<div class="tabs-bar">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('ste',this)">
+      Sociétés (STE) <span class="tab-badge" id="ste-count">0</span>
+    </div>
+    <div class="tab" onclick="switchTab('pp',this)">
+      Personnes Physiques (PP) <span class="tab-badge" id="pp-count">0</span>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="btn btn-primary" onclick="openAdd()">+ Nouveau Client</button>
+  <button class="btn btn-danger" onclick="deleteSelected()">Supprimer sélection</button>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search" type="text" placeholder="Rechercher raison sociale, nom..." oninput="renderTable()" id="search-input">
+  </div>
+  <div class="period-badge" id="period-label"></div>
+</div>
+
+<div class="table-wrap">
+  <table id="main-table">
+    <thead id="table-head"></thead>
+    <tbody id="table-body"></tbody>
+    <tfoot id="table-foot"></tfoot>
+  </table>
+</div>
+
+<!-- Add/Edit Client Modal -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h2 id="modal-title">Ajouter Client</h2>
+    <div id="modal-form"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveClient()">Enregistrer les données</button>
+    </div>
+  </div>
+</div>
+
+<!-- Periods Modal -->
+<div class="modal-bg" id="periods-bg">
+  <div class="modal">
+    <h2>⚙ Paramétrage des Périodes</h2>
+    <div class="form-grid" id="period-form"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closePeriods()">Annuler</button>
+      <button class="btn btn-primary" onclick="savePeriods()">Appliquer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DEFAULT PERIODS ───────────────────────────────────────────────
+let periods = JSON.parse(localStorage.getItem('sc_periods') || 'null') || {
+  ste: { tva: 'TVA T3 2025', is: 'IS 2025', etat9421: 'ETAT 9421 2025', pvago: 'PV AGO 2025', patente: 'PATENTE' },
+  pp:  { tva: 'TVA 2026', ir: 'IR 2025', etat9421: 'ETAT 9421 2025' }
+};
+
+// ─── DEFAULT DATA (WITH 'NOTE' ADDED) ──────────────────────────────
+const defaultSTE = [
+  {id:1,nom:'STE PRISTIGE ABDA',mt:3500,paye:3500,login:'sabdapresti_48590210',code:'37WA162c',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'50002825',debut:'',user:'',usercode:'',note:'Dossier complet'},
+  {id:2,nom:'STE SOGEYAN',mt:8100,paye:4200,login:'ssogeyan_50636057',code:'QXXUabcd',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'46703094',debut:'',user:'',usercode:'',note:'Relance chèque solde'},
+  {id:3,nom:'STE ALUXA',mt:2500,paye:1300,login:'aaluxa_52657776',code:'IBDNc2d4',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
+  {id:4,nom:'STE BOUTOUIL ENERGY',mt:4000,paye:4000,login:'esteboutoui_53762759',code:'46CD8860',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'44064804',debut:'',user:'',usercode:'',note:'À jour'},
+  {id:5,nom:'STE AGOUZE SERVICES',mt:2400,paye:1580,login:'aelgad_60220087',code:'DT38cb31',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'43801073',debut:'',user:'hamidbya2525',usercode:'Abdelouahab@1989',note:''},
+  {id:6,nom:'STE LBRIQUE FRIQUE',mt:3000,paye:500,login:'lstebrique_66049348',code:'KFQY04f6',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'44064822',debut:'',user:'',usercode:'',note:'Reste à fournir factures achat'},
+  {id:7,nom:'STE MAROC AEIDI',mt:3000,paye:3000,login:'msteaeidi_71774583',code:'QQ2Ta435',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'46706438',debut:'',user:'tantounioualid',usercode:'Khalid@199800',note:''},
+  {id:8,nom:'STE AFIYAM IMMOBILIER',mt:2000,paye:2000,login:'isteafiyam_71989214',code:'WWXZ2cf7',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'46706635',debut:'',user:'',usercode:'',note:''},
+  {id:9,nom:'DISRIBUTION ST ELNOUARI',mt:5200,paye:5200,login:'dsteelnouar_72023503',code:'1HKS2d95',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'46706663',debut:'',user:'elnouarilahcen',usercode:'Khalid@199800',note:'PV AGO validé'},
+  {id:10,nom:'STE GERMA PLUS INSTITUT',mt:6386,paye:2100,login:'ginstitut_73115642',code:'8G1278e8',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'46706914',debut:'',user:'',usercode:'',note:''},
+  {id:11,nom:'STE GOSAHARA',mt:2020,paye:1200,login:'sstego_25039232',code:'OL91e2b4',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'13-05-2016',user:'',usercode:'',note:''},
+  {id:12,nom:'STE GERMAHA PRIVE',mt:2300,paye:2300,login:'mtalidi_53280201',code:'AJU979e8',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
+  {id:13,nom:'STE ILY FOUR',mt:5000,paye:0,login:'fsteily_50184492',code:'PJ0Scfc1',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'50901454',debut:'04-09-2021',user:'jebliabdelhaq',usercode:'Khalid@199800',note:'Attente relevés bancaires'},
+  {id:14,nom:'STE RAWAIE EL IFA',mt:3500,paye:3500,login:'erawaie_73355951',code:'RQ9376bc',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
+  {id:15,nom:'STE MAGLAT SMARA',mt:2500,paye:1000,login:'',code:'',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'rachidelkaihel',usercode:'Khalid@199800',note:''},
+  {id:16,nom:'STE JOUDALI PAYSAGE',mt:2000,paye:300,login:'mbahmoun_50259419',code:'Z5TJ1f5c',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
+  {id:17,nom:'ALO DJAJ',mt:0,paye:0,login:'salodjaj_45694760',code:'29LV78c9',tva:'na',is:'na',etat9421:'na',pvago:'na',patente:'',debut:'',user:'',usercode:'',note:'Société en sommeil'},
+  {id:18,nom:'STE JAWAD SAHHIR',mt:0,paye:0,login:'',code:'',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'mohammedjawad2',usercode:'Jawad@123456',note:''},
+];
+
+const defaultPP = [
+  {id:1,nom:'NOUR-EEDINE AQUACHBAL',mt:500,paye:500,login:'beloufrhani_53286677',code:'0VYS76ba',tva:'na',ir:'fait',etat9421:'fait',user:'',usercode:'',note:'Déclaration validée'},
+  {id:2,nom:'LAHBIB LGHARNIT',mt:800,paye:0,login:'rlhabib_47346490',code:'4JZQ3725',tva:'na',ir:'non',etat9421:'fait',user:'',usercode:'',note:'Attente signature'},
+  {id:3,nom:'ABDERRAHIM LAGHOUIBA',mt:2000,paye:2000,login:'llaghouibaa_51735805',code:'KS5Rde61',tva:'na',ir:'fait',etat9421:'fait',user:'',usercode:'',note:''},
+  {id:4,nom:'LAAOUINA',mt:1000,paye:1000,login:'alaaouina_96074796',code:'WB2S8e8e',tva:'na',ir:'fait',etat9421:'fait',user:'',usercode:'',note:''},
+  {id:5,nom:'ENOUQA HICHAM',mt:900,paye:900,login:'henouqa_60109876_1',code:'1B052208',tva:'na',ir:'non',etat9421:'non',user:'hichamenouqa',usercode:'Khalid@199800',note:''},
+  {id:6,nom:'BOUCHRA JMAIL',mt:2000,paye:0,login:'bjmail_40202844',code:'FBQS1bf9',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:'Contact par WhatsApp'},
+  {id:7,nom:'Hamid ElJamdouny',mt:100,paye:100,login:'heljamdouny_73024063',code:'S@123456',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
+  {id:8,nom:'ABDELAZIZ HMIMSA',mt:100,paye:100,login:'ahmaimsa_40137006',code:'S@1234567',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
+  {id:9,nom:'LAFROUJI AHMED',mt:100,paye:100,login:'alafrouji_67804337',code:'TAZ0dde6',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
+  {id:10,nom:'YASSINE ELBACHRI',mt:100,paye:0,login:'ybachri_18755670',code:'G6LM887b',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
+  {id:11,nom:'SOUAD BELQARIA',mt:100,paye:0,login:'sbelqaria_14383085',code:'K@1234567',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
+  {id:12,nom:'AMINA JOUDANI',mt:3500,paye:3500,login:'ajoudani_66327256',code:'PHZVe8b3',tva:'na',ir:'fait',etat9421:'non',user:'aminajoudani',usercode:'Khalid@199800',note:''},
+  {id:13,nom:'LAHCEN ELNOUARI',mt:0,paye:0,login:'eelnouari_60234638',code:'GY945a5e',tva:'na',ir:'na',etat9421:'non',user:'',usercode:'',note:''},
+  {id:14,nom:'DOUMALI HASSAN',mt:1000,paye:0,login:'hdoumali_18765731',code:'1DG12dfe',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
+  {id:15,nom:'GALLOULI BOUJEMAA',mt:1000,paye:1000,login:'bgallouli_40107309_1',code:'J94Pc8a5',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
+  {id:16,nom:'ELKANNOUFI HAMID',mt:1000,paye:1000,login:'20704953',code:'',tva:'na',ir:'fait',etat9421:'non',user:'abdeljabbarelkannoufi',usercode:'Khalid@1998000',note:''},
+  {id:17,nom:'ELKANNOUFI ABDELJABBAR',mt:1000,paye:1000,login:'40175317',code:'',tva:'na',ir:'fait',etat9421:'non',user:'hamidelkannoufi',usercode:'Khalid@199800',note:''},
+  {id:18,nom:'KACHBILI SAADIA',mt:1700,paye:0,login:'',code:'',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
+];
+
+let steData = JSON.parse(localStorage.getItem('sc_ste') || 'null') || defaultSTE;
+let ppData  = JSON.parse(localStorage.getItem('sc_pp')  || 'null') || defaultPP;
+let currentTab = 'ste';
+let selectedIds = new Set();
+let editingId = null;
+
+const nextId = () => { 
+  const d = currentTab==='ste' ? steData : ppData; 
+  return d.length ? Math.max(...d.map(r=>r.id))+1 : 1; 
+};
+
+function save() {
+  localStorage.setItem('sc_ste', JSON.stringify(steData));
+  localStorage.setItem('sc_pp',  JSON.stringify(ppData));
+  localStorage.setItem('sc_periods', JSON.stringify(periods));
+}
+
+function data() { return currentTab==='ste' ? steData : ppData; }
+function setData(d) { if(currentTab==='ste') steData=d; else ppData=d; }
+
+// ─── STATUS CYCLE ──────────────────────────────────────────────────
+const statusCycle = ['non','encours','fait','na'];
+const statusLabel = { fait:'✓ Fait', non:'✗ Non', encours:'⏳ En cours', na:'— N/A' };
+
+function cycleStatus(id, field) {
+  const d = data();
+  const row = d.find(r=>r.id===id);
+  if(!row) return;
+  const cur = row[field] || 'non';
+  const idx = statusCycle.indexOf(cur);
+  row[field] = statusCycle[(idx+1) % statusCycle.length];
+  save(); 
+  renderTable();
+}
+
+function fmt(n) { 
+  return Number(n||0).toLocaleString('fr-MA',{minimumFractionDigits:2,maximumFractionDigits:2}); 
+}
+
+function esc(s) { 
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); 
+}
+
+// ─── TABS ──────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  currentTab = tab;
+  selectedIds.clear();
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────
+function renderTable() {
+  const isSTE = currentTab === 'ste';
+  const p = periods[currentTab];
+  const q = (document.getElementById('search-input').value||'').trim().toLowerCase();
+  
+  let rows = data().filter(r => !q || r.nom.toLowerCase().includes(q) || (r.note && r.note.toLowerCase().includes(q)));
+
+  // Period label
+  document.getElementById('period-label').innerHTML = `<span>📅</span> ${isSTE
+    ? `${p.tva} &bull; ${p.is} &bull; ${p.etat9421} &bull; ${p.pvago}`
+    : `${p.tva} &bull; ${p.ir} &bull; ${p.etat9421}`}`;
+
+  // Counts
+  document.getElementById('ste-count').textContent = steData.length;
+  document.getElementById('pp-count').textContent  = ppData.length;
+
+  // Modern KPI Cards
+  const allD = data();
+  const totMt = allD.reduce((s,r)=>s+(+r.mt||0),0);
+  const totPaye = allD.reduce((s,r)=>s+(+r.paye||0),0);
+  const totReste = totMt - totPaye;
+  const taux = totMt > 0 ? ((totPaye / totMt) * 100).toFixed(0) : 0;
+
+  document.getElementById('summary-bar').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Total Honoraires</div>
+      <div class="kpi-value">${fmt(totMt)} <span style="font-size:12px;color:var(--text2)">MAD</span></div>
+      <div class="kpi-sub">Total facturé sur ce groupe</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Montant Réglé</div>
+      <div class="kpi-value" style="color:var(--green)">${fmt(totPaye)} <span style="font-size:12px;opacity:.7">MAD</span></div>
+      <div class="kpi-sub" style="color:var(--green)">${taux}% encaissé</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Reste à Recouvrer</div>
+      <div class="kpi-value" style="color:${totReste > 0 ? 'var(--red)' : 'var(--text2)'}">${fmt(totReste)} <span style="font-size:12px;opacity:.7">MAD</span></div>
+      <div class="kpi-sub" style="color:${totReste > 0 ? 'var(--red)' : 'var(--text3)'}">${totReste > 0 ? 'Relances requises' : 'Aucun impayé'}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Dossiers Gérés</div>
+      <div class="kpi-value">${allD.length}</div>
+      <div class="kpi-sub">${isSTE ? 'Sociétés déclarées' : 'Personnes physiques'}</div>
+    </div>
+  `;
+
+  // HEADERS
+  const head = document.getElementById('table-head');
+  if(isSTE) {
+    head.innerHTML = `<tr>
+      <th style="width:30px"><input type="checkbox" class="row-check" onchange="toggleAll(this)"></th>
+      <th class="n-col">#</th>
+      <th>Raison Sociale</th>
+      <th class="amt">Mt Honoraires</th>
+      <th class="amt">Encaissé</th>
+      <th class="amt">Reste</th>
+      <th>Login DGI</th>
+      <th>Code DGI</th>
+      <th class="period-col">${p.tva}</th>
+      <th class="period-col">${p.is}</th>
+      <th class="period-col">${p.etat9421}</th>
+      <th class="period-col">${p.pvago}</th>
+      <th>${p.patente}</th>
+      <th>Début Act.</th>
+      <th>Damancom</th>
+      <th>Notes / Remarques</th>
+      <th style="width:50px;text-align:center">Act.</th>
+    </tr>`;
+  } else {
+    head.innerHTML = `<tr>
+      <th style="width:30px"><input type="checkbox" class="row-check" onchange="toggleAll(this)"></th>
+      <th class="n-col">#</th>
+      <th>Nom & Prénom</th>
+      <th class="amt">Mt Honoraires</th>
+      <th class="amt">Encaissé</th>
+      <th class="amt">Reste</th>
+      <th>Login DGI</th>
+      <th>Code DGI</th>
+      <th class="period-col">${p.tva}</th>
+      <th class="period-col">${p.ir}</th>
+      <th class="period-col">${p.etat9421}</th>
+      <th>Damancom</th>
+      <th>Notes / Remarques</th>
+      <th style="width:50px;text-align:center">Act.</th>
+    </tr>`;
+  }
+
+  // BODY
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  
+  rows.forEach((row, i) => {
+    const reste = (row.mt||0) - (row.paye||0);
+    const sel = selectedIds.has(row.id);
+    const tr = document.createElement('tr');
+    if(sel) tr.classList.add('selected');
+
+    // Note renderer
+    const noteHtml = row.note 
+      ? `<span class="note-badge" title="${esc(row.note)}">📝 ${esc(row.note)}</span>` 
+      : `<span class="note-badge note-empty">+ Note</span>`;
+
+    if(isSTE) {
+      tr.innerHTML = `
+        <td><input type="checkbox" class="row-check" ${sel?'checked':''} onchange="toggleRow(${row.id},this)"></td>
+        <td class="n-col">${i+1}</td>
+        <td class="name-col editable" ondblclick="editCell(this,${row.id},'nom')">${esc(row.nom)}</td>
+        <td class="amt editable" ondblclick="editCell(this,${row.id},'mt')">${fmt(row.mt)}</td>
+        <td class="amt amt-paid editable" ondblclick="editCell(this,${row.id},'paye')">${fmt(row.paye)}</td>
+        <td class="amt ${reste>0?'amt-reste':'amt-reste zero'}">${fmt(reste)}</td>
+        <td class="cred-cell editable" ondblclick="editCell(this,${row.id},'login')">${esc(row.login||'—')}</td>
+        <td class="cred-cell editable" ondblclick="editCell(this,${row.id},'code')">${esc(row.code||'—')}</td>
+        <td><span class="status ${row.tva}" onclick="cycleStatus(${row.id},'tva')">${statusLabel[row.tva]||'✗ Non'}</span></td>
+        <td><span class="status ${row.is}" onclick="cycleStatus(${row.id},'is')">${statusLabel[row.is]||'✗ Non'}</span></td>
+        <td><span class="status ${row.etat9421}" onclick="cycleStatus(${row.id},'etat9421')">${statusLabel[row.etat9421]||'✗ Non'}</span></td>
+        <td><span class="status ${row.pvago}" onclick="cycleStatus(${row.id},'pvago')">${statusLabel[row.pvago]||'✗ Non'}</span></td>
+        <td class="cred-cell editable" ondblclick="editCell(this,${row.id},'patente')">${esc(row.patente||'—')}</td>
+        <td class="editable" ondblclick="editCell(this,${row.id},'debut')">${esc(row.debut||'—')}</td>
+        <td class="cred-cell editable" title="${esc(row.usercode)}" ondblclick="editCell(this,${row.id},'user')">${esc(row.user ? row.user : '—')}</td>
+        <td class="note-col editable" ondblclick="editCell(this,${row.id},'note')">${noteHtml}</td>
+        <td style="text-align:center"><button class="btn btn-ghost" style="padding:4px 8px;" onclick="openEdit(${row.id})" title="Modifier">✎</button></td>
+      `;
+    } else {
+      tr.innerHTML = `
+        <td><input type="checkbox" class="row-check" ${sel?'checked':''} onchange="toggleRow(${row.id},this)"></td>
+        <td class="n-col">${i+1}</td>
+        <td class="name-col editable" ondblclick="editCell(this,${row.id},'nom')">${esc(row.nom)}</td>
+        <td class="amt editable" ondblclick="editCell(this,${row.id},'mt')">${fmt(row.mt)}</td>
+        <td class="amt amt-paid editable" ondblclick="editCell(this,${row.id},'paye')">${fmt(row.paye)}</td>
+        <td class="amt ${reste>0?'amt-reste':'amt-reste zero'}">${fmt(reste)}</td>
+        <td class="cred-cell editable" ondblclick="editCell(this,${row.id},'login')">${esc(row.login||'—')}</td>
+        <td class="cred-cell editable" ondblclick="editCell(this,${row.id},'code')">${esc(row.code||'—')}</td>
+        <td><span class="status ${row.tva}" onclick="cycleStatus(${row.id},'tva')">${statusLabel[row.tva]||'— N/A'}</span></td>
+        <td><span class="status ${row.ir}" onclick="cycleStatus(${row.id},'ir')">${statusLabel[row.ir]||'✗ Non'}</span></td>
+        <td><span class="status ${row.etat9421}" onclick="cycleStatus(${row.id},'etat9421')">${statusLabel[row.etat9421]||'✗ Non'}</span></td>
+        <td class="cred-cell editable" title="${esc(row.usercode)}" ondblclick="editCell(this,${row.id},'user')">${esc(row.user ? row.user : '—')}</td>
+        <td class="note-col editable" ondblclick="editCell(this,${row.id},'note')">${noteHtml}</td>
+        <td style="text-align:center"><button class="btn btn-ghost" style="padding:4px 8px;" onclick="openEdit(${row.id})" title="Modifier">✎</button></td>
+      `;
+    }
+    tbody.appendChild(tr);
+  });
+
+  // TOTALS FOOTER
+  const totR = rows.reduce((s,r)=>s+(+r.mt||0),0);
+  const totP = rows.reduce((s,r)=>s+(+r.paye||0),0);
+  const totRs = totR - totP;
+  const foot = document.getElementById('table-foot');
+  const cols = isSTE ? 17 : 14;
+  foot.innerHTML = `<tr class="totals-row">
+    <td></td><td></td>
+    <td style="font-weight:800;letter-spacing:0.5px">TOTAL DU FILTRE</td>
+    <td class="amt">${fmt(totR)}</td>
+    <td class="amt amt-paid">${fmt(totP)}</td>
+    <td class="amt ${totRs>0?'amt-reste':'amt-reste zero'}">${fmt(totRs)}</td>
+    ${Array(cols-6).fill('<td></td>').join('')}
+  </tr>`;
+}
+
+// ─── INLINE EDIT ──────────────────────────────────────────────────
+function editCell(td, id, field) {
+  const d = data();
+  const row = d.find(r=>r.id===id);
+  if(!row) return;
+  const old = row[field]||'';
+  td.classList.add('editing');
+  const isNum = ['mt','paye'].includes(field);
+  
+  td.innerHTML = `<input type="${isNum?'number':'text'}" value="${esc(old)}" ${isNum?'step="0.01"':''}>`;
+  const inp = td.querySelector('input');
+  inp.focus(); 
+  inp.select();
+
+  function commit() {
+    const val = isNum ? parseFloat(inp.value)||0 : inp.value.trim();
+    row[field] = val;
+    save(); 
+    renderTable();
+  }
+
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keydown', e => { 
+    if(e.key==='Enter') commit(); 
+    if(e.key==='Escape'){ td.classList.remove('editing'); renderTable(); } 
+  });
+}
+
+// ─── SELECTION & BULK DELETE ──────────────────────────────────────
+function toggleRow(id, cb) { 
+  cb.checked ? selectedIds.add(id) : selectedIds.delete(id); 
+  renderTable(); 
+}
+function toggleAll(cb) { 
+  const d = data(); 
+  if(cb.checked) d.forEach(r=>selectedIds.add(r.id)); 
+  else selectedIds.clear(); 
+  renderTable(); 
+}
+
+function deleteSelected() {
+  if(!selectedIds.size) return alert('Veuillez sélectionner au moins un client.');
+  if(!confirm(`Êtes-vous sûr de vouloir supprimer les ${selectedIds.size} client(s) sélectionnés ?`)) return;
+  setData(data().filter(r=>!selectedIds.has(r.id)));
+  selectedIds.clear();
+  save(); 
+  renderTable();
+}
+
+// ─── ADD / EDIT MODAL ─────────────────────────────────────────────
+function buildForm(row) {
+  const isSTE = currentTab==='ste';
+  const v = k => row ? esc(row[k]||'') : '';
+  const n = k => row ? (row[k]||0) : '';
+
+  const statusOpts = k => ['non','encours','fait','na'].map(s => 
+    `<option value="${s}" ${(row && row[k]===s) ? 'selected' : ''}>${statusLabel[s]}</option>`
+  ).join('');
+
+  if(isSTE) return `
+    <div class="form-grid">
+      <div class="form-group full"><label>Raison Sociale (STE)</label><input id="f_nom" placeholder="ex: STE EXEMPLE SARL" value="${v('nom')}"></div>
+      <div class="form-group"><label>Honoraires (MAD)</label><input id="f_mt" type="number" step="0.01" value="${n('mt')}"></div>
+      <div class="form-group"><label>Montant Encaissé (MAD)</label><input id="f_paye" type="number" step="0.01" value="${n('paye')}"></div>
+      <div class="form-group"><label>Login DGI</label><input id="f_login" value="${v('login')}"></div>
+      <div class="form-group"><label>Code DGI</label><input id="f_code" value="${v('code')}"></div>
+      <div class="form-group"><label>${periods.ste.tva}</label><select id="f_tva">${statusOpts('tva')}</select></div>
+      <div class="form-group"><label>${periods.ste.is}</label><select id="f_is">${statusOpts('is')}</select></div>
+      <div class="form-group"><label>${periods.ste.etat9421}</label><select id="f_etat9421">${statusOpts('etat9421')}</select></div>
+      <div class="form-group"><label>${periods.ste.pvago}</label><select id="f_pvago">${statusOpts('pvago')}</select></div>
+      <div class="form-group"><label>N° Patente</label><input id="f_patente" value="${v('patente')}"></div>
+      <div class="form-group"><label>Début Activité</label><input id="f_debut" placeholder="JJ-MM-AAAA" value="${v('debut')}"></div>
+      <div class="form-group"><label>Damancom Login</label><input id="f_user" value="${v('user')}"></div>
+      <div class="form-group"><label>Damancom Mot de passe</label><input id="f_usercode" value="${v('usercode')}"></div>
+      <div class="form-group full">
+        <label>Notes & Remarques (Suivi comptable, relances, etc.)</label>
+        <textarea id="f_note" placeholder="Ajouter une observation pour cette société...">${v('note')}</textarea>
+      </div>
+    </div>`;
+  else return `
+    <div class="form-grid">
+      <div class="form-group full"><label>Nom & Prénom (PP)</label><input id="f_nom" placeholder="ex: MOHAMMED BENALI" value="${v('nom')}"></div>
+      <div class="form-group"><label>Honoraires (MAD)</label><input id="f_mt" type="number" step="0.01" value="${n('mt')}"></div>
+      <div class="form-group"><label>Montant Encaissé (MAD)</label><input id="f_paye" type="number" step="0.01" value="${n('paye')}"></div>
+      <div class="form-group"><label>Login DGI</label><input id="f_login" value="${v('login')}"></div>
+      <div class="form-group"><label>Code DGI</label><input id="f_code" value="${v('code')}"></div>
+      <div class="form-group"><label>${periods.pp.tva}</label><select id="f_tva">${statusOpts('tva')}</select></div>
+      <div class="form-group"><label>${periods.pp.ir}</label><select id="f_ir">${statusOpts('ir')}</select></div>
+      <div class="form-group"><label>${periods.pp.etat9421}</label><select id="f_etat9421">${statusOpts('etat9421')}</select></div>
+      <div class="form-group"><label>Damancom Login</label><input id="f_user" value="${v('user')}"></div>
+      <div class="form-group"><label>Damancom Mot de passe</label><input id="f_usercode" value="${v('usercode')}"></div>
+      <div class="form-group full">
+        <label>Notes & Remarques (Suivi client, tél, pièces...)</label>
+        <textarea id="f_note" placeholder="Ajouter une observation pour ce client...">${v('note')}</textarea>
+      </div>
+    </div>`;
+}
+
+function g(id) { const el=document.getElementById(id); return el ? el.value : undefined; }
+
+function collectRow(existing) {
+  const isSTE = currentTab==='ste';
+  const base = {
+    id: existing ? existing.id : nextId(),
+    nom: g('f_nom')||'',
+    mt: parseFloat(g('f_mt'))||0,
+    paye: parseFloat(g('f_paye'))||0,
+    login: g('f_login')||'',
+    code: g('f_code')||'',
+    tva: g('f_tva')||'non',
+    etat9421: g('f_etat9421')||'non',
+    user: g('f_user')||'',
+    usercode: g('f_usercode')||'',
+    note: (g('f_note')||'').trim()
+  };
+  if(isSTE) { 
+    base.is = g('f_is')||'non'; 
+    base.pvago = g('f_pvago')||'non'; 
+    base.patente = g('f_patente')||''; 
+    base.debut = g('f_debut')||''; 
+  } else { 
+    base.ir = g('f_ir')||'non'; 
+  }
+  return base;
+}
+
+function openAdd() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = currentTab==='ste' ? 'Ajouter une Société' : 'Ajouter une Personne Physique';
+  document.getElementById('modal-form').innerHTML = buildForm(null);
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function openEdit(id) {
+  editingId = id;
+  const row = data().find(r=>r.id===id);
+  document.getElementById('modal-title').textContent = 'Modifier Dossier';
+  document.getElementById('modal-form').innerHTML = buildForm(row);
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+function saveClient() {
+  const d = data();
+  if(!g('f_nom')) return alert('Le nom est obligatoire.');
+  if(editingId) {
+    const idx = d.findIndex(r=>r.id===editingId);
+    if(idx>-1) d[idx] = collectRow(d[idx]);
+  } else {
+    d.push(collectRow(null));
+  }
+  setData(d); 
+  save(); 
+  closeModal(); 
+  renderTable();
+}
+
+// ─── PERIODS CONFIG MODAL ─────────────────────────────────────────
+function openPeriods() {
+  const pf = document.getElementById('period-form');
+  pf.innerHTML = `
+    <div class="form-group"><label>STE — Colonne TVA</label><input id="p_ste_tva" value="${esc(periods.ste.tva)}"></div>
+    <div class="form-group"><label>STE — Colonne IS</label><input id="p_ste_is" value="${esc(periods.ste.is)}"></div>
+    <div class="form-group"><label>STE — Colonne ETAT 9421</label><input id="p_ste_etat9421" value="${esc(periods.ste.etat9421)}"></div>
+    <div class="form-group"><label>STE — Colonne PV AGO</label><input id="p_ste_pvago" value="${esc(periods.ste.pvago)}"></div>
+    <div class="form-group full"><label>STE — Colonne PATENTE</label><input id="p_ste_patente" value="${esc(periods.ste.patente)}"></div>
+    <div class="form-group"><label>PP — Colonne TVA</label><input id="p_pp_tva" value="${esc(periods.pp.tva)}"></div>
+    <div class="form-group"><label>PP — Colonne IR</label><input id="p_pp_ir" value="${esc(periods.pp.ir)}"></div>
+    <div class="form-group full"><label>PP — Colonne ETAT 9421</label><input id="p_pp_etat9421" value="${esc(periods.pp.etat9421)}"></div>
+  `;
+  document.getElementById('periods-bg').classList.add('open');
+}
+function closePeriods() { document.getElementById('periods-bg').classList.remove('open'); }
+
+function savePeriods() {
+  periods.ste.tva = document.getElementById('p_ste_tva').value;
+  periods.ste.is  = document.getElementById('p_ste_is').value;
+  periods.ste.etat9421 = document.getElementById('p_ste_etat9421').value;
+  periods.ste.pvago = document.getElementById('p_ste_pvago').value;
+  periods.ste.patente = document.getElementById('p_ste_patente').value;
+  periods.pp.tva = document.getElementById('p_pp_tva').value;
+  periods.pp.ir  = document.getElementById('p_pp_ir').value;
+  periods.pp.etat9421 = document.getElementById('p_pp_etat9421').value;
+  save(); 
+  closePeriods(); 
+  renderTable();
+}
+
+// ─── CLOSE MODALS ON BACKDROP CLICK ───────────────────────────────
+document.getElementById('modal-bg').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+document.getElementById('periods-bg').addEventListener('click', e => { if(e.target===e.currentTarget) closePeriods(); });
+
+// ─── INIT ─────────────────────────────────────────────────────────
+renderTable();
+</script>
+</body>
+</html>
