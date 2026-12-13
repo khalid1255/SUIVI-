@@ -478,7 +478,7 @@
   <div class="auth-card">
     <div class="logo-icon" style="margin-bottom:16px">SC</div>
     <h2 id="auth-title">Connexion sécurisée</h2>
-    <p>Connectez-vous pour accéder à votre espace SUIVI. Vos données locales ne seront pas synchronisées sans votre action.</p>
+    <p>Connectez-vous pour charger automatiquement vos données sécurisées depuis le cloud.</p>
     <form id="auth-form" onsubmit="event.preventDefault();signInSuivi()">
       <label for="auth-email">Adresse e-mail</label>
       <input id="auth-email" type="email" autocomplete="username" required>
@@ -581,41 +581,53 @@
 
 <script>
 // ─── DEFAULT PERIODS ───────────────────────────────────────────────
-let periods = JSON.parse(localStorage.getItem('sc_periods') || 'null') || {
+let periods = {
   ste: { tva: 'TVA T3 2025', is: 'IS 2025', etat9421: 'ETAT 9421 2025', pvago: 'PV AGO 2025', patente: 'PATENTE' },
   pp:  { tva: 'TVA 2026', ir: 'IR 2025', etat9421: 'ETAT 9421 2025' }
 };
 
-// ─── DEFAULT DATA (WITH 'NOTE' ADDED) ──────────────────────────────
-// Client records are never bundled into the public source code.
-let steData = JSON.parse(localStorage.getItem('sc_ste') || 'null') || [];
-let ppData  = JSON.parse(localStorage.getItem('sc_pp')  || 'null') || [];
+// Client data is loaded from the authenticated Supabase cloud only.
+let steData = [];
+let ppData = [];
 let currentTab = 'ste';
 let selectedIds = new Set();
 let editingId = null;
+let cloudReady = false;
+let cloudUserId = null;
+let cloudChannel = null;
+let cloudSaveTimer = null;
+let cloudSaveInFlight = false;
+let cloudRevision = 0;
+let cloudLastSnapshot = '';
 
 const nextId = () => { 
   const d = currentTab==='ste' ? steData : ppData; 
   return d.length ? Math.max(...d.map(r=>r.id))+1 : 1; 
 };
 
+function currentCloudPayload() {
+  return { ste: steData, pp: ppData, periods };
+}
 function save() {
-  localStorage.setItem('sc_ste', JSON.stringify(steData));
-  localStorage.setItem('sc_pp',  JSON.stringify(ppData));
-  localStorage.setItem('sc_periods', JSON.stringify(periods));
+  // All existing edit/add/delete handlers call save(); route them to cloud autosave.
+  if (!cloudReady || !cloudUserId) return;
+  cloudRevision++;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(() => flushCloudSave(false), 850);
 }
 
 // ─── LOCAL BACKUP EXPORT (NO NETWORK REQUEST) ──────────────────────
 function exportBackup() {
   try {
-    // Read the latest browser data without changing or deleting anything.
+    // Export the current in-memory copy, which is loaded from Supabase.
+    if (!cloudReady) throw new Error('Connectez-vous et attendez le chargement des données cloud.');
     const backup = {
       app: 'SUIVI SMART COMPTA',
       formatVersion: 1,
       exportedAt: new Date().toISOString(),
-      ste: JSON.parse(localStorage.getItem('sc_ste') || 'null') || steData,
-      pp: JSON.parse(localStorage.getItem('sc_pp') || 'null') || ppData,
-      periods: JSON.parse(localStorage.getItem('sc_periods') || 'null') || periods
+      ste: steData,
+      pp: ppData,
+      periods
     };
 
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
@@ -655,9 +667,10 @@ function importBackup(event) {
       }
       const steCount = backup.ste.length;
       const ppCount = backup.pp.length;
-      const message = 'Restaurer cette sauvegarde ?\n\n' +
+      if (!cloudReady || !cloudUserId) throw new Error('Connectez-vous avant de restaurer une sauvegarde JSON.');
+      const message = 'Importer cette sauvegarde dans votre compte cloud ?\n\n' +
         steCount + ' société(s) (STE)\n' + ppCount + ' personne(s) physique(s) (PP)\n\n' +
-        'Les données locales actuelles seront remplacées par celles du fichier choisi.';
+        'Les données cloud actuelles de ce compte seront remplacées.';
       if (!confirm(message)) return;
 
       steData = backup.ste;
@@ -666,7 +679,7 @@ function importBackup(event) {
       save();
       selectedIds.clear();
       renderTable();
-      alert('Restauration terminée : ' + steCount + ' STE et ' + ppCount + ' PP.');
+      alert('Import lancé vers Supabase : ' + steCount + ' STE et ' + ppCount + ' PP.');
     } catch (error) {
       console.error('Erreur import sauvegarde:', error);
       alert('Fichier JSON invalide ou incompatible. Aucune donnée n’a été modifiée.');
@@ -1070,7 +1083,7 @@ document.getElementById('modal-bg').addEventListener('click', e => { if(e.target
 document.getElementById('periods-bg').addEventListener('click', e => { if(e.target===e.currentTarget) closePeriods(); });
 
 
-/* ─── SECURE AUTH + MANUAL CLOUD SYNC ───────────────────────────── */
+/* ─── SECURE AUTH + AUTOMATIC SUPABASE SYNC ─────────────────────── */
 function setCloudStatus(message) {
   const el = document.getElementById('cloud-status');
   if (el) el.textContent = message;
@@ -1084,8 +1097,19 @@ function updateAuthUI(session) {
   controls.style.display = signedIn ? 'flex' : 'none';
   if (signedIn) {
     user.textContent = session.user.email || 'Compte connecté';
-    setCloudStatus('Connecté. Synchronisation manuelle uniquement : choisissez Charger cloud ou Sauvegarder cloud.');
   } else {
+    cloudReady = false;
+    cloudUserId = null;
+    cloudLastSnapshot = '';
+    clearTimeout(cloudSaveTimer);
+    if (cloudChannel) {
+      window.suiviSupabase.removeChannel(cloudChannel);
+      cloudChannel = null;
+    }
+    steData = [];
+    ppData = [];
+    selectedIds.clear();
+    renderTable();
     setCloudStatus('Connexion requise pour accéder à SUIVI.');
   }
 }
@@ -1102,8 +1126,8 @@ async function signInSuivi() {
     if (!client) throw new Error('Service de connexion non chargé. Actualisez la page.');
     const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    updateAuthUI(data.session);
     document.getElementById('auth-password').value = '';
+    await activateCloudSession(data.session);
   } catch (error) {
     errorEl.textContent = error.message || 'Connexion impossible.';
   } finally {
@@ -1112,6 +1136,11 @@ async function signInSuivi() {
   }
 }
 async function signOutSuivi() {
+  clearTimeout(cloudSaveTimer);
+  if (cloudSaveInFlight) {
+    alert('Une sauvegarde est en cours. Attendez sa fin avant de vous déconnecter.');
+    return;
+  }
   const { error } = await window.suiviSupabase.auth.signOut();
   if (error) { alert('Erreur de déconnexion : ' + error.message); return; }
   updateAuthUI(null);
@@ -1133,38 +1162,53 @@ async function callSuiviSync(action, payload) {
 }
 function validateCloudPayload(payload) {
   return !!payload && Array.isArray(payload.ste) && Array.isArray(payload.pp) &&
-    !!payload.periods && typeof payload.periods === 'object';
+    !!payload.periods && typeof payload.periods === 'object' &&
+    !!payload.periods.ste && !!payload.periods.pp;
+}
+function applyCloudPayload(payload) {
+  steData = payload.ste;
+  ppData = payload.pp;
+  periods = payload.periods;
+  cloudLastSnapshot = JSON.stringify(currentCloudPayload());
+  selectedIds.clear();
+  renderTable();
+}
+async function fetchAndApplyCloud({ silent = false, confirmReplace = false } = {}) {
+  const result = await callSuiviSync('load');
+  if (!result.exists) {
+    cloudReady = true;
+    cloudLastSnapshot = JSON.stringify(currentCloudPayload());
+    setCloudStatus('Compte connecté. Aucune sauvegarde cloud trouvée : importez votre fichier JSON pour démarrer.');
+    if (!silent) alert('Aucune sauvegarde cloud trouvée pour ce compte. Importez votre fichier JSON si nécessaire.');
+    return false;
+  }
+  if (!validateCloudPayload(result.payload)) throw new Error('Format des données cloud invalide.');
+  const nextSnapshot = JSON.stringify(result.payload);
+  const currentSnapshot = JSON.stringify(currentCloudPayload());
+  if (nextSnapshot !== currentSnapshot) {
+    if (confirmReplace && !confirm(
+      'Remplacer les données affichées par la sauvegarde cloud ?\n\n' +
+      result.payload.ste.length + ' STE et ' + result.payload.pp.length + ' PP'
+    )) return false;
+    applyCloudPayload(result.payload);
+  } else {
+    cloudLastSnapshot = nextSnapshot;
+  }
+  cloudReady = true;
+  setCloudStatus('Synchronisé avec Supabase : ' + result.payload.ste.length + ' STE / ' +
+    result.payload.pp.length + ' PP. Les modifications sont enregistrées automatiquement.');
+  if (!silent) alert('Données cloud chargées : ' + result.payload.ste.length + ' STE et ' + result.payload.pp.length + ' PP.');
+  return true;
 }
 async function loadCloudData(event) {
   const button = event && event.currentTarget;
   if (button) button.disabled = true;
   try {
-    const result = await callSuiviSync('load');
-    if (!result.exists) {
-      setCloudStatus('Aucune sauvegarde cloud trouvée pour ce compte. Les données locales restent inchangées.');
-      alert('Aucune sauvegarde cloud trouvée. Vos données locales n’ont pas été modifiées.');
+    if (cloudSaveTimer || cloudSaveInFlight) {
+      alert('Une modification locale est en cours de synchronisation. Réessayez dans un instant.');
       return;
     }
-    if (!validateCloudPayload(result.payload)) throw new Error('Format des données cloud invalide.');
-    const cloudSTE = result.payload.ste.length;
-    const cloudPP = result.payload.pp.length;
-    const localSTE = steData.length;
-    const localPP = ppData.length;
-    const ok = confirm(
-      'Charger la sauvegarde cloud sur cet appareil ?\n\n' +
-      'Cloud : ' + cloudSTE + ' STE et ' + cloudPP + ' PP\n' +
-      'Cet appareil : ' + localSTE + ' STE et ' + localPP + ' PP\n\n' +
-      'Les données locales seront remplacées uniquement après votre confirmation.'
-    );
-    if (!ok) return;
-    steData = result.payload.ste;
-    ppData = result.payload.pp;
-    periods = result.payload.periods;
-    save();
-    selectedIds.clear();
-    renderTable();
-    setCloudStatus('Sauvegarde cloud chargée et enregistrée localement : ' + cloudSTE + ' STE / ' + cloudPP + ' PP.');
-    alert('Chargement terminé : ' + cloudSTE + ' STE et ' + cloudPP + ' PP.');
+    await fetchAndApplyCloud({ silent: false, confirmReplace: true });
   } catch (error) {
     console.error('Erreur chargement cloud:', error);
     alert('Chargement cloud impossible : ' + (error.message || 'Erreur inconnue'));
@@ -1172,52 +1216,127 @@ async function loadCloudData(event) {
     if (button) button.disabled = false;
   }
 }
+async function flushCloudSave(showFeedback = false) {
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = null;
+  if (!cloudReady || !cloudUserId) return;
+  if (cloudSaveInFlight) return;
+  const revisionAtStart = cloudRevision;
+  const payload = currentCloudPayload();
+  const snapshot = JSON.stringify(payload);
+  if (snapshot === cloudLastSnapshot) return;
+  cloudSaveInFlight = true;
+  try {
+    const saved = await callSuiviSync('save', payload);
+    if (!saved || saved.success !== true) throw new Error('Le serveur n’a pas confirmé la sauvegarde.');
+    cloudLastSnapshot = snapshot;
+    if (revisionAtStart !== cloudRevision) {
+      cloudSaveInFlight = false;
+      cloudSaveTimer = setTimeout(() => flushCloudSave(showFeedback), 150);
+      return;
+    }
+    setCloudStatus('Enregistré automatiquement dans Supabase : ' +
+      payload.ste.length + ' STE / ' + payload.pp.length + ' PP.');
+    if (showFeedback) alert('Sauvegarde cloud terminée : ' + payload.ste.length + ' STE et ' + payload.pp.length + ' PP.');
+  } catch (error) {
+    console.error('Erreur sauvegarde cloud:', error);
+    setCloudStatus('Erreur de synchronisation : ' + (error.message || 'réessayez').toString());
+    if (showFeedback) alert('Sauvegarde cloud impossible : ' + (error.message || 'Erreur inconnue'));
+  } finally {
+    cloudSaveInFlight = false;
+    if (cloudRevision !== revisionAtStart && !cloudSaveTimer) {
+      cloudSaveTimer = setTimeout(() => flushCloudSave(false), 300);
+    }
+  }
+}
 async function saveCloudData(event) {
   const button = event && event.currentTarget;
   if (button) button.disabled = true;
   try {
-    const payload = {
-      ste: steData,
-      pp: ppData,
-      periods: periods
-    };
-    const total = payload.ste.length + payload.pp.length;
-    if (!total) {
-      alert('Aucune donnée locale à sauvegarder. Restaurez d’abord votre fichier JSON si nécessaire.');
-      return;
-    }
-    const existing = await callSuiviSync('load');
-    const details = payload.ste.length + ' STE et ' + payload.pp.length + ' PP';
-    const promptText = existing.exists
-      ? 'Une sauvegarde cloud existe déjà. La remplacer par les données de cet appareil (' + details + ') ?'
-      : 'Créer la première sauvegarde cloud avec les données de cet appareil (' + details + ') ?';
-    if (!confirm(promptText + '\n\nAucune donnée locale ne sera supprimée.')) return;
-    const saved = await callSuiviSync('save', payload);
-    if (!saved || saved.success !== true) throw new Error('Le serveur n’a pas confirmé la sauvegarde.');
-    const verification = await callSuiviSync('load');
-    if (!verification.exists || JSON.stringify(verification.payload) !== JSON.stringify(payload)) {
-      throw new Error('La vérification après sauvegarde a échoué. Conservez votre copie JSON.');
-    }
-    setCloudStatus('Sauvegarde cloud vérifiée : ' + details + '.');
-    alert('Sauvegarde cloud enregistrée et vérifiée : ' + details + '.');
+    if (!cloudReady) throw new Error('Les données cloud ne sont pas encore chargées.');
+    cloudRevision++;
+    await flushCloudSave(true);
   } catch (error) {
-    console.error('Erreur sauvegarde cloud:', error);
     alert('Sauvegarde cloud impossible : ' + (error.message || 'Erreur inconnue'));
   } finally {
     if (button) button.disabled = false;
   }
 }
+function subscribeToCloudChanges(userId) {
+  if (cloudChannel) window.suiviSupabase.removeChannel(cloudChannel);
+  cloudChannel = window.suiviSupabase
+    .channel('suivi-live-' + userId)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'suivi_data',
+      filter: 'user_id=eq.' + userId
+    }, async () => {
+      // Do not replace edits that are waiting to be saved or currently being saved.
+      if (!cloudReady || cloudSaveTimer || cloudSaveInFlight) return;
+      try {
+        const result = await callSuiviSync('load');
+        if (!result.exists || !validateCloudPayload(result.payload)) return;
+        const incoming = JSON.stringify(result.payload);
+        const current = JSON.stringify(currentCloudPayload());
+        if (incoming !== current) {
+          applyCloudPayload(result.payload);
+          setCloudStatus('Mise à jour reçue depuis un autre appareil : ' +
+            steData.length + ' STE / ' + ppData.length + ' PP.');
+        }
+      } catch (error) {
+        console.error('Erreur actualisation temps réel:', error);
+        setCloudStatus('Actualisation cloud impossible. Vérifiez votre connexion.');
+      }
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        // Realtime is active; initial cloud load is still handled separately.
+      }
+    });
+}
+async function activateCloudSession(session) {
+  if (!session || !session.user) {
+    updateAuthUI(null);
+    return;
+  }
+  updateAuthUI(session);
+  const userId = session.user.id;
+  if (cloudUserId === userId && cloudReady) return;
+  cloudReady = false;
+  cloudUserId = userId;
+  setCloudStatus('Connexion réussie. Chargement sécurisé des données depuis Supabase...');
+  try {
+    await fetchAndApplyCloud({ silent: true, confirmReplace: false });
+    subscribeToCloudChanges(userId);
+  } catch (error) {
+    cloudReady = false;
+    setCloudStatus('Impossible de charger les données cloud : ' + (error.message || 'erreur inconnue'));
+    console.error('Erreur initialisation cloud:', error);
+  }
+}
 function initializeSuiviAuth() {
   const client = window.suiviSupabase;
   if (!client) return;
-  client.auth.onAuthStateChange((_event, session) => updateAuthUI(session));
+  client.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      updateAuthUI(null);
+      return;
+    }
+    if (session) {
+      Promise.resolve().then(() => activateCloudSession(session));
+    } else {
+      updateAuthUI(null);
+    }
+  });
   client.auth.getSession().then(({ data, error }) => {
     if (error) {
       document.getElementById('auth-error').textContent = error.message;
       updateAuthUI(null);
       return;
     }
-    updateAuthUI(data.session);
+    if (data.session) activateCloudSession(data.session);
+    else updateAuthUI(null);
   });
 }
 window.addEventListener('suivi-supabase-ready', initializeSuiviAuth);
