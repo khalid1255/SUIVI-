@@ -398,6 +398,57 @@
 
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
+  /* SUIVI refresh: polished responsive workspace */
+  body { background: radial-gradient(ellipse at 12% 0%, rgba(79,124,255,.10), transparent 34%), var(--bg); }
+  header { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(16px); background: rgba(20,23,34,.94); }
+  .brand { min-width: 0; }
+  .logo-icon { width: 40px; height: 40px; border-radius: 12px; }
+  header h1 { font-size: clamp(14px, 2vw, 18px); }
+  .kpi-card { position: relative; overflow: hidden; min-height: 112px; background: linear-gradient(145deg, rgba(30,34,53,.96), rgba(20,23,34,.98)); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+  .kpi-card::after { content: ''; position: absolute; right: -22px; top: -30px; width: 86px; height: 86px; border-radius: 50%; background: var(--accent-glow); filter: blur(2px); }
+  .kpi-value { letter-spacing: -.04em; }
+  .tabs-bar { position: sticky; top: 72px; z-index: 10; background: rgba(11,13,19,.94); backdrop-filter: blur(12px); }
+  .tab { min-height: 44px; }
+  .btn { min-height: 40px; }
+  .btn-primary { background: linear-gradient(135deg, #557fff, #735cf5); }
+  .btn-backup-note { color: var(--text2); font-size: 11px; }
+  @media (max-width: 520px) {
+    .header-right { width: 100%; justify-content: flex-start; }
+    .header-right .btn { flex: 1 1 auto; justify-content: center; }
+  }
+  table { box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+  tbody tr { transition: background .15s ease; }
+  .modal { max-height: 92dvh; }
+  input, select, textarea, button { font: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #8aa7ff; outline-offset: 2px; }
+  @media (max-width: 768px) {
+    header { top: 0; gap: 10px; align-items: flex-start; }
+    .header-right { flex-wrap: wrap; justify-content: flex-end; }
+    .header-right .btn { font-size: 11px; padding: 8px 10px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 14px; }
+    .kpi-card { padding: 12px; min-width: 0; }
+    .kpi-value { font-size: clamp(14px, 3.8vw, 20px); overflow-wrap: anywhere; }
+    .tabs-bar { top: 68px; overflow-x: auto; }
+    .tabs { min-width: max-content; }
+    .tab { padding: 10px 14px; }
+    .toolbar { gap: 8px; }
+    .search-wrap, .search { width: 100%; }
+    .period-badge { margin-left: 0; max-width: 100%; flex-wrap: wrap; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { min-width: 1050px; }
+    .modal { width: min(560px, 96vw); padding: 18px; }
+  }
+  @media (max-width: 420px) {
+    .brand { gap: 8px; }
+    .logo-icon { width: 34px; height: 34px; }
+    header h1 { font-size: 13px; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .kpi-label { font-size: 9px; }
+    .kpi-sub { font-size: 10px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: auto; }
+  }
+
   @media (max-width: 768px) {
     .kpi-grid { grid-template-columns: 1fr 1fr; }
     .table-wrap { padding: 0 14px 20px; }
@@ -415,6 +466,7 @@
     <h1>Smart <span>Compta</span> — Tableau de Bord</h1>
   </div>
   <div class="header-right">
+    <button class="btn btn-ghost" onclick="exportBackup()" title="Télécharger une copie de sécurité">⬇ Sauvegarder les données</button>
     <button class="btn btn-ghost" onclick="openPeriods()">⚙ Configuration Périodes</button>
   </div>
 </header>
@@ -540,6 +592,39 @@ function save() {
   localStorage.setItem('sc_ste', JSON.stringify(steData));
   localStorage.setItem('sc_pp',  JSON.stringify(ppData));
   localStorage.setItem('sc_periods', JSON.stringify(periods));
+}
+
+// ─── LOCAL BACKUP EXPORT (NO NETWORK REQUEST) ──────────────────────
+function exportBackup() {
+  try {
+    // Read the latest browser data without changing or deleting anything.
+    const backup = {
+      app: 'SUIVI SMART COMPTA',
+      formatVersion: 1,
+      exportedAt: new Date().toISOString(),
+      ste: JSON.parse(localStorage.getItem('sc_ste') || 'null') || steData,
+      pp: JSON.parse(localStorage.getItem('sc_pp') || 'null') || ppData,
+      periods: JSON.parse(localStorage.getItem('sc_periods') || 'null') || periods
+    };
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: 'application/json;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = 'suivi-smart-compta-backup-' + stamp + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    alert('Sauvegarde téléchargée. Conservez ce fichier dans un emplacement privé et sécurisé.');
+  } catch (error) {
+    console.error('Erreur export sauvegarde:', error);
+    alert('Impossible de créer la sauvegarde. Vérifiez que le navigateur autorise les téléchargements.');
+  }
 }
 
 function data() { return currentTab==='ste' ? steData : ppData; }
