@@ -467,6 +467,8 @@
   </div>
   <div class="header-right">
     <button class="btn btn-ghost" onclick="exportBackup()" title="Télécharger une copie de sécurité">⬇ Sauvegarder les données</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('backup-file').click()" title="Restaurer une sauvegarde JSON">↥ Restaurer JSON</button>
+    <input id="backup-file" type="file" accept="application/json,.json" hidden onchange="importBackup(event)">
     <button class="btn btn-ghost" onclick="openPeriods()">⚙ Configuration Périodes</button>
   </div>
 </header>
@@ -535,50 +537,9 @@ let periods = JSON.parse(localStorage.getItem('sc_periods') || 'null') || {
 };
 
 // ─── DEFAULT DATA (WITH 'NOTE' ADDED) ──────────────────────────────
-const defaultSTE = [
-  {id:1,nom:'STE PRISTIGE ABDA',mt:3500,paye:3500,login:'sabdapresti_48590210',code:'37WA162c',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'50002825',debut:'',user:'',usercode:'',note:'Dossier complet'},
-  {id:2,nom:'STE SOGEYAN',mt:8100,paye:4200,login:'ssogeyan_50636057',code:'QXXUabcd',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'46703094',debut:'',user:'',usercode:'',note:'Relance chèque solde'},
-  {id:3,nom:'STE ALUXA',mt:2500,paye:1300,login:'aaluxa_52657776',code:'IBDNc2d4',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
-  {id:4,nom:'STE BOUTOUIL ENERGY',mt:4000,paye:4000,login:'esteboutoui_53762759',code:'46CD8860',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'44064804',debut:'',user:'',usercode:'',note:'À jour'},
-  {id:5,nom:'STE AGOUZE SERVICES',mt:2400,paye:1580,login:'aelgad_60220087',code:'DT38cb31',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'43801073',debut:'',user:'hamidbya2525',usercode:'Abdelouahab@1989',note:''},
-  {id:6,nom:'STE LBRIQUE FRIQUE',mt:3000,paye:500,login:'lstebrique_66049348',code:'KFQY04f6',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'44064822',debut:'',user:'',usercode:'',note:'Reste à fournir factures achat'},
-  {id:7,nom:'STE MAROC AEIDI',mt:3000,paye:3000,login:'msteaeidi_71774583',code:'QQ2Ta435',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'46706438',debut:'',user:'tantounioualid',usercode:'Khalid@199800',note:''},
-  {id:8,nom:'STE AFIYAM IMMOBILIER',mt:2000,paye:2000,login:'isteafiyam_71989214',code:'WWXZ2cf7',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'46706635',debut:'',user:'',usercode:'',note:''},
-  {id:9,nom:'DISRIBUTION ST ELNOUARI',mt:5200,paye:5200,login:'dsteelnouar_72023503',code:'1HKS2d95',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'46706663',debut:'',user:'elnouarilahcen',usercode:'Khalid@199800',note:'PV AGO validé'},
-  {id:10,nom:'STE GERMA PLUS INSTITUT',mt:6386,paye:2100,login:'ginstitut_73115642',code:'8G1278e8',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'46706914',debut:'',user:'',usercode:'',note:''},
-  {id:11,nom:'STE GOSAHARA',mt:2020,paye:1200,login:'sstego_25039232',code:'OL91e2b4',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'13-05-2016',user:'',usercode:'',note:''},
-  {id:12,nom:'STE GERMAHA PRIVE',mt:2300,paye:2300,login:'mtalidi_53280201',code:'AJU979e8',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
-  {id:13,nom:'STE ILY FOUR',mt:5000,paye:0,login:'fsteily_50184492',code:'PJ0Scfc1',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'50901454',debut:'04-09-2021',user:'jebliabdelhaq',usercode:'Khalid@199800',note:'Attente relevés bancaires'},
-  {id:14,nom:'STE RAWAIE EL IFA',mt:3500,paye:3500,login:'erawaie_73355951',code:'RQ9376bc',tva:'fait',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
-  {id:15,nom:'STE MAGLAT SMARA',mt:2500,paye:1000,login:'',code:'',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'rachidelkaihel',usercode:'Khalid@199800',note:''},
-  {id:16,nom:'STE JOUDALI PAYSAGE',mt:2000,paye:300,login:'mbahmoun_50259419',code:'Z5TJ1f5c',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'',usercode:'',note:''},
-  {id:17,nom:'ALO DJAJ',mt:0,paye:0,login:'salodjaj_45694760',code:'29LV78c9',tva:'na',is:'na',etat9421:'na',pvago:'na',patente:'',debut:'',user:'',usercode:'',note:'Société en sommeil'},
-  {id:18,nom:'STE JAWAD SAHHIR',mt:0,paye:0,login:'',code:'',tva:'non',is:'non',etat9421:'non',pvago:'non',patente:'',debut:'',user:'mohammedjawad2',usercode:'Jawad@123456',note:''},
-];
-
-const defaultPP = [
-  {id:1,nom:'NOUR-EEDINE AQUACHBAL',mt:500,paye:500,login:'beloufrhani_53286677',code:'0VYS76ba',tva:'na',ir:'fait',etat9421:'fait',user:'',usercode:'',note:'Déclaration validée'},
-  {id:2,nom:'LAHBIB LGHARNIT',mt:800,paye:0,login:'rlhabib_47346490',code:'4JZQ3725',tva:'na',ir:'non',etat9421:'fait',user:'',usercode:'',note:'Attente signature'},
-  {id:3,nom:'ABDERRAHIM LAGHOUIBA',mt:2000,paye:2000,login:'llaghouibaa_51735805',code:'KS5Rde61',tva:'na',ir:'fait',etat9421:'fait',user:'',usercode:'',note:''},
-  {id:4,nom:'LAAOUINA',mt:1000,paye:1000,login:'alaaouina_96074796',code:'WB2S8e8e',tva:'na',ir:'fait',etat9421:'fait',user:'',usercode:'',note:''},
-  {id:5,nom:'ENOUQA HICHAM',mt:900,paye:900,login:'henouqa_60109876_1',code:'1B052208',tva:'na',ir:'non',etat9421:'non',user:'hichamenouqa',usercode:'Khalid@199800',note:''},
-  {id:6,nom:'BOUCHRA JMAIL',mt:2000,paye:0,login:'bjmail_40202844',code:'FBQS1bf9',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:'Contact par WhatsApp'},
-  {id:7,nom:'Hamid ElJamdouny',mt:100,paye:100,login:'heljamdouny_73024063',code:'S@123456',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
-  {id:8,nom:'ABDELAZIZ HMIMSA',mt:100,paye:100,login:'ahmaimsa_40137006',code:'S@1234567',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
-  {id:9,nom:'LAFROUJI AHMED',mt:100,paye:100,login:'alafrouji_67804337',code:'TAZ0dde6',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
-  {id:10,nom:'YASSINE ELBACHRI',mt:100,paye:0,login:'ybachri_18755670',code:'G6LM887b',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
-  {id:11,nom:'SOUAD BELQARIA',mt:100,paye:0,login:'sbelqaria_14383085',code:'K@1234567',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
-  {id:12,nom:'AMINA JOUDANI',mt:3500,paye:3500,login:'ajoudani_66327256',code:'PHZVe8b3',tva:'na',ir:'fait',etat9421:'non',user:'aminajoudani',usercode:'Khalid@199800',note:''},
-  {id:13,nom:'LAHCEN ELNOUARI',mt:0,paye:0,login:'eelnouari_60234638',code:'GY945a5e',tva:'na',ir:'na',etat9421:'non',user:'',usercode:'',note:''},
-  {id:14,nom:'DOUMALI HASSAN',mt:1000,paye:0,login:'hdoumali_18765731',code:'1DG12dfe',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
-  {id:15,nom:'GALLOULI BOUJEMAA',mt:1000,paye:1000,login:'bgallouli_40107309_1',code:'J94Pc8a5',tva:'na',ir:'fait',etat9421:'non',user:'',usercode:'',note:''},
-  {id:16,nom:'ELKANNOUFI HAMID',mt:1000,paye:1000,login:'20704953',code:'',tva:'na',ir:'fait',etat9421:'non',user:'abdeljabbarelkannoufi',usercode:'Khalid@1998000',note:''},
-  {id:17,nom:'ELKANNOUFI ABDELJABBAR',mt:1000,paye:1000,login:'40175317',code:'',tva:'na',ir:'fait',etat9421:'non',user:'hamidelkannoufi',usercode:'Khalid@199800',note:''},
-  {id:18,nom:'KACHBILI SAADIA',mt:1700,paye:0,login:'',code:'',tva:'na',ir:'non',etat9421:'non',user:'',usercode:'',note:''},
-];
-
-let steData = JSON.parse(localStorage.getItem('sc_ste') || 'null') || defaultSTE;
-let ppData  = JSON.parse(localStorage.getItem('sc_pp')  || 'null') || defaultPP;
+// Client records are never bundled into the public source code.
+let steData = JSON.parse(localStorage.getItem('sc_ste') || 'null') || [];
+let ppData  = JSON.parse(localStorage.getItem('sc_pp')  || 'null') || [];
 let currentTab = 'ste';
 let selectedIds = new Set();
 let editingId = null;
@@ -625,6 +586,49 @@ function exportBackup() {
     console.error('Erreur export sauvegarde:', error);
     alert('Impossible de créer la sauvegarde. Vérifiez que le navigateur autorise les téléchargements.');
   }
+}
+
+
+// ─── LOCAL BACKUP IMPORT (EXPLICIT USER ACTION ONLY) ────────────────
+function importBackup(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const input = event.target;
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(String(reader.result || ''));
+      if (!backup || !Array.isArray(backup.ste) || !Array.isArray(backup.pp) ||
+          !backup.periods || typeof backup.periods !== 'object') {
+        throw new Error('Format de sauvegarde non reconnu.');
+      }
+      const steCount = backup.ste.length;
+      const ppCount = backup.pp.length;
+      const message = 'Restaurer cette sauvegarde ?\n\n' +
+        steCount + ' société(s) (STE)\n' + ppCount + ' personne(s) physique(s) (PP)\n\n' +
+        'Les données locales actuelles seront remplacées par celles du fichier choisi.';
+      if (!confirm(message)) return;
+
+      steData = backup.ste;
+      ppData = backup.pp;
+      periods = backup.periods;
+      save();
+      selectedIds.clear();
+      renderTable();
+      alert('Restauration terminée : ' + steCount + ' STE et ' + ppCount + ' PP.');
+    } catch (error) {
+      console.error('Erreur import sauvegarde:', error);
+      alert('Fichier JSON invalide ou incompatible. Aucune donnée n’a été modifiée.');
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.onerror = () => {
+    input.value = '';
+    alert('Impossible de lire le fichier de sauvegarde.');
+  };
+  reader.readAsText(file);
 }
 
 function data() { return currentTab==='ste' ? steData : ppData; }
