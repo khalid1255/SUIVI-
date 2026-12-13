@@ -605,8 +605,8 @@ function importBackup(event) {
       }
       const steCount = backup.ste.length;
       const ppCount = backup.pp.length;
-      const message = 'Restaurer cette sauvegarde ?\\n\\n' +
-        steCount + ' société(s) (STE)\\n' + ppCount + ' personne(s) physique(s) (PP)\\n\\n' +
+      const message = 'Restaurer cette sauvegarde ?\n\n' +
+        steCount + ' société(s) (STE)\n' + ppCount + ' personne(s) physique(s) (PP)\n\n' +
         'Les données locales actuelles seront remplacées par celles du fichier choisi.';
       if (!confirm(message)) return;
 
