@@ -411,6 +411,11 @@
   .tab { min-height: 44px; }
   .btn { min-height: 40px; }
   .btn-primary { background: linear-gradient(135deg, #557fff, #735cf5); }
+  .btn-backup-note { color: var(--text2); font-size: 11px; }
+  @media (max-width: 520px) {
+    .header-right { width: 100%; justify-content: flex-start; }
+    .header-right .btn { flex: 1 1 auto; justify-content: center; }
+  }
   table { box-shadow: 0 12px 32px rgba(0,0,0,.14); }
   tbody tr { transition: background .15s ease; }
   .modal { max-height: 92dvh; }
@@ -461,6 +466,7 @@
     <h1>Smart <span>Compta</span> — Tableau de Bord</h1>
   </div>
   <div class="header-right">
+    <button class="btn btn-ghost" onclick="exportBackup()" title="Télécharger une copie de sécurité">⬇ Sauvegarder les données</button>
     <button class="btn btn-ghost" onclick="openPeriods()">⚙ Configuration Périodes</button>
   </div>
 </header>
@@ -586,6 +592,39 @@ function save() {
   localStorage.setItem('sc_ste', JSON.stringify(steData));
   localStorage.setItem('sc_pp',  JSON.stringify(ppData));
   localStorage.setItem('sc_periods', JSON.stringify(periods));
+}
+
+// ─── LOCAL BACKUP EXPORT (NO NETWORK REQUEST) ──────────────────────
+function exportBackup() {
+  try {
+    // Read the latest browser data without changing or deleting anything.
+    const backup = {
+      app: 'SUIVI SMART COMPTA',
+      formatVersion: 1,
+      exportedAt: new Date().toISOString(),
+      ste: JSON.parse(localStorage.getItem('sc_ste') || 'null') || steData,
+      pp: JSON.parse(localStorage.getItem('sc_pp') || 'null') || ppData,
+      periods: JSON.parse(localStorage.getItem('sc_periods') || 'null') || periods
+    };
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: 'application/json;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = 'suivi-smart-compta-backup-' + stamp + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    alert('Sauvegarde téléchargée. Conservez ce fichier dans un emplacement privé et sécurisé.');
+  } catch (error) {
+    console.error('Erreur export sauvegarde:', error);
+    alert('Impossible de créer la sauvegarde. Vérifiez que le navigateur autorise les téléchargements.');
+  }
 }
 
 function data() { return currentTab==='ste' ? steData : ppData; }
