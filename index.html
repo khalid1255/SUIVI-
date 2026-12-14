@@ -1538,14 +1538,15 @@ function saveInvoice(){
   if(!designation||!date)return alert('La désignation et la date sont obligatoires.');
   if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitPrice)||unitPrice<0)return alert('Vérifiez la quantité et le prix unitaire.');
   const old=editingInvoiceId?invoices.find(x=>String(x.id)===String(editingInvoiceId)):null;
+  const issuerSnapshot={name:document.getElementById('issuer_name').value.trim()||'SMART COMPTA',phone:document.getElementById('issuer_phone').value.trim()||'0689860651',
+    ice:document.getElementById('issuer_ice').value.trim(),taxId:document.getElementById('issuer_if').value.trim(),rc:document.getElementById('issuer_rc').value.trim(),
+    email:document.getElementById('issuer_email').value.trim(),address:document.getElementById('issuer_address').value.trim()};
   const rec={id:old?old.id:Date.now(),number:old?old.number:nextInvoiceNumber(),date,clientId:String(client.id),clientName:client.nom,
     clientIce:document.getElementById('inv_ice').value.trim(),clientIf:document.getElementById('inv_if').value.trim(),
     clientRc:document.getElementById('inv_rc').value.trim(),clientAddress:document.getElementById('inv_address').value.trim(),
-    designation,quantity,unitPrice,tvaRate,paidAmount,note:document.getElementById('inv_note').value.trim()};
+    designation,quantity,unitPrice,tvaRate,paidAmount,note:document.getElementById('inv_note').value.trim(),issuer:issuerSnapshot};
   if(paidAmount>invoiceTotals(rec).ttc)return alert('Le montant réglé ne peut pas dépasser le total TTC.');
-  invoiceSettings={name:document.getElementById('issuer_name').value.trim()||'SMART COMPTA',phone:document.getElementById('issuer_phone').value.trim()||'0689860651',
-    ice:document.getElementById('issuer_ice').value.trim(),taxId:document.getElementById('issuer_if').value.trim(),rc:document.getElementById('issuer_rc').value.trim(),
-    email:document.getElementById('issuer_email').value.trim(),address:document.getElementById('issuer_address').value.trim()};
+  invoiceSettings=issuerSnapshot;
   if(old){const i=invoices.findIndex(x=>String(x.id)===String(old.id));if(i>=0)invoices[i]=rec;}else invoices.push(rec);
   editingInvoiceId=null;save();closeInvoiceForm();renderInvoices();
 }
@@ -1580,20 +1581,20 @@ function renderBilan(){
 }
 function printInvoice(id){
   const inv=invoices.find(x=>String(x.id)===String(id));if(!inv)return;
-  const s=invoiceSettings||{},t=invoiceTotals(inv),paid=Number(inv.paidAmount)||0,rest=Math.max(0,t.ttc-paid);
+  const s=inv.issuer||invoiceSettings||{},t=invoiceTotals(inv),paid=Number(inv.paidAmount)||0,rest=Math.max(0,t.ttc-paid);
   const label=inv.tvaRate==='exempt'?'TVA exonérée':'TVA '+inv.tvaRate+' %';
   const w=window.open('','_blank','width=900,height=720');if(!w)return alert('Autorisez les fenêtres pop-up pour imprimer la facture.');
   const safe=x=>esc(x||'');
   w.document.open();w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${safe(inv.number)}</title><style>
   *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172746;margin:0;padding:36px;font-size:13px}
   .head{display:flex;justify-content:space-between;border-bottom:3px solid #1769ed;padding-bottom:18px}.brand{display:flex;align-items:center;gap:12px}
-  .logo{width:52px;height:52px;border-radius:13px;background:linear-gradient(145deg,#0d2d67,#1769ed);color:white;display:grid;place-items:center;font-weight:900;font-size:18px}
+  .logo{width:52px;height:52px;border-radius:13px;background:linear-gradient(145deg,#0d2d67,#1769ed);color:white;display:grid;place-items:center}.logo svg{width:42px;height:42px;display:block}
   h1{font-size:22px;margin:0;color:#12366f}.muted{color:#66758d;line-height:1.6}.number{text-align:right}.number h2{color:#1769ed;margin:0 0 8px}
   .parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:28px 0}.party{border:1px solid #dce4ef;border-radius:10px;padding:14px}.party h3{margin:0 0 10px;color:#1769ed;font-size:12px}
   table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#f0f5ff;text-align:left}th,td{padding:12px;border:1px solid #dce4ef}.right{text-align:right}
   .totals{width:330px;margin:18px 0 0 auto}.grand{font-weight:bold;font-size:16px;background:#f0f5ff}.payment{margin-top:18px;padding:12px;background:#f7f9fd;border-radius:8px}
   .footer{margin-top:55px;border-top:1px solid #dce4ef;padding-top:12px;color:#66758d;font-size:11px}@media print{body{padding:18mm}.no-print{display:none}}
-  </style></head><body><div class="head"><div class="brand"><div class="logo">SC</div><div><h1>${safe(s.name||'SMART COMPTA')}</h1><div class="muted">Gestion comptable & administrative</div></div></div><div class="number"><h2>FACTURE</h2><strong>${safe(inv.number)}</strong><div class="muted">Date : ${safe(inv.date)}</div></div></div>
+  </style></head><body><div class="head"><div class="brand"><div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 34h7V23H7v11Zm12 0h7V15h-7v19Zm12 0h7V7h-7v27Z" fill="currentColor"/><path d="M5 39c12-1 23-8 34-22" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="m33 16 7-2-1 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><h1>${safe(s.name||'SMART COMPTA')}</h1><div class="muted">Gestion comptable & administrative</div></div></div><div class="number"><h2>FACTURE</h2><strong>${safe(inv.number)}</strong><div class="muted">Date : ${safe(inv.date)}</div></div></div>
   <div class="parties"><div class="party"><h3>ÉMETTEUR</h3><strong>${safe(s.name||'SMART COMPTA')}</strong><div class="muted">${safe(s.address)}<br>Tél. : ${safe(s.phone||'0689860651')}<br>${s.email?'Email : '+safe(s.email)+'<br>':''}${s.ice?'ICE : '+safe(s.ice)+'<br>':''}${s.taxId?'IF : '+safe(s.taxId)+'<br>':''}${s.rc?'RC : '+safe(s.rc):''}</div></div><div class="party"><h3>CLIENT</h3><strong>${safe(inv.clientName)}</strong><div class="muted">${safe(inv.clientAddress)}<br>${inv.clientIce?'ICE : '+safe(inv.clientIce)+'<br>':''}${inv.clientIf?'IF : '+safe(inv.clientIf)+'<br>':''}${inv.clientRc?'RC : '+safe(inv.clientRc):''}</div></div></div>
   <table><thead><tr><th>Désignation</th><th class="right">Qté</th><th class="right">Prix unitaire HT</th><th class="right">Total HT</th></tr></thead><tbody><tr><td>${safe(inv.designation)}</td><td class="right">${fmt(inv.quantity)}</td><td class="right">${fmt(inv.unitPrice)} DH</td><td class="right">${fmt(t.ht)} DH</td></tr></tbody></table>
   <table class="totals"><tr><td>Total HT</td><td class="right">${fmt(t.ht)} DH</td></tr><tr><td>${label}</td><td class="right">${fmt(t.vat)} DH</td></tr><tr class="grand"><td>Total TTC</td><td class="right">${fmt(t.ttc)} DH</td></tr></table>
