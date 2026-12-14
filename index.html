@@ -628,6 +628,52 @@
     .invoice-preview{grid-template-columns:1fr}
   }
 
+
+  /* Modern Minimal C theme — visual layer only */
+  :root{
+    --bg:#f5f8f6;--surface:#fff;--surface-hover:#f2f8f4;--surface2:#edf4ef;--surface3:#e3eee7;
+    --border:#dce8df;--border-light:rgba(24,75,48,.08);--accent:#168653;--accent-glow:rgba(22,134,83,.13);
+    --green:#168653;--green-bg:#e8f6ee;--red:#c44949;--red-bg:#fff0ef;--yellow:#a87516;--yellow-bg:#fff7e5;
+    --text:#183328;--text2:#60776a;--text3:#8b9c91;--radius-sm:9px;--radius:13px;--radius-lg:18px;
+  }
+  body{background:linear-gradient(180deg,#f8fbf9 0%,#f1f6f2 100%);color:var(--text);font-family:'Plus Jakarta Sans',Arial,sans-serif}
+  header{background:rgba(255,255,255,.94);border-bottom:1px solid #e2ebe4;box-shadow:0 3px 18px rgba(28,67,45,.045);backdrop-filter:blur(14px)}
+  .brand{gap:12px}.logo-icon{background:linear-gradient(145deg,#116b43,#24a66b);box-shadow:0 6px 15px rgba(22,134,83,.18);border-radius:13px}
+  header h1{color:#183328;letter-spacing:-.6px}header h1 span{color:#168653}
+  .kpi-grid{gap:15px}.kpi-card{background:#fff;border:1px solid #e0eae2;border-radius:16px;box-shadow:0 5px 18px rgba(32,73,49,.045);transition:transform .18s,box-shadow .18s}
+  .kpi-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(32,73,49,.08)}
+  .kpi-card::after{background:linear-gradient(90deg,#168653,#8bd4aa)}
+  .kpi-label{color:#718478}.kpi-value{color:#183328;font-weight:800;letter-spacing:-.7px}.kpi-sub{color:#819187}
+  .tabs-bar{background:#fff;border:1px solid #e0eae2;border-radius:14px;box-shadow:0 4px 14px rgba(32,73,49,.035)}
+  .tabs{gap:5px}.tab{border-radius:10px;color:#63796c;transition:all .16s}
+  .tab:hover{background:#f0f7f2;color:#176d45}.tab.active{background:#e8f6ee;color:#116b43;font-weight:800}
+  .tab.active::after{display:none}.tab.active .tab-badge{background:#168653;color:#fff}
+  .btn{border-radius:10px;font-weight:700;transition:all .16s;box-shadow:none}
+  .btn-primary{background:#168653;border:1px solid #168653;color:#fff;box-shadow:0 4px 10px rgba(22,134,83,.14)}
+  .btn-primary:hover{background:#116b43;box-shadow:0 6px 15px rgba(22,134,83,.2)}
+  .btn-ghost{background:#fff;border:1px solid #dce8df;color:#496354}.btn-ghost:hover{background:#f0f7f2;border-color:#b9d8c4;color:#116b43}
+  .btn-danger{background:#fff1f0;color:#b53e3e;border:1px solid #f4d5d2}
+  .search-wrap,.search{border-radius:10px}.search{background:#fff;border:1px solid #dce8df;color:#183328}
+  .search:focus{border-color:#55ad7c;box-shadow:0 0 0 3px rgba(22,134,83,.1)}
+  .period-badge{background:#edf6ef;color:#28734c;border:1px solid #dcebe0;border-radius:9px}
+  .table-wrap{background:#fff;border:1px solid #e0eae2;border-radius:14px;box-shadow:0 5px 18px rgba(32,73,49,.035)}
+  table{border-collapse:separate;border-spacing:0}
+  th{background:#f0f6f1;color:#587061;border-bottom:1px solid #e0eae2;font-weight:800}
+  td{border-bottom:1px solid #edf2ee;color:#314b3c}
+  tr:hover td{background:#f8fbf8}tr.selected td{background:#edf8f0}
+  .amt-paid,.status.fait{color:#168653}.status{border-radius:20px;font-weight:700}
+  .status.fait{background:#e8f6ee}.status.non{background:#fff0ef;color:#bd4c4c}.status.encours{background:#fff7e5;color:#9b6b15}
+  .modal-bg{background:rgba(20,44,30,.42);backdrop-filter:blur(4px)}
+  .modal{background:#fff;border:1px solid #e0eae2;border-radius:18px;box-shadow:0 24px 70px rgba(20,50,31,.18)}
+  .modal h2{color:#183328}.form-group label{color:#526c5b;font-weight:700}
+  .form-group input,.form-group select,.form-group textarea,#auth-gate input{border:1px solid #dce8df;border-radius:9px;background:#fbfdfb;color:#183328}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus,#auth-gate input:focus{border-color:#55ad7c;box-shadow:0 0 0 3px rgba(22,134,83,.1);outline:0}
+  .auth-card{border:1px solid #e0eae2;border-radius:20px;box-shadow:0 18px 55px rgba(32,73,49,.1)}
+  .auth-card h2{color:#183328}
+  .invoice-preview,.invoice-settings,.bilan-card,.finance-card{border-color:#dce8df!important;border-radius:14px!important;box-shadow:0 5px 18px rgba(32,73,49,.04)}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(22,134,83,.24);outline-offset:2px}
+  @media(max-width:768px){header{padding-left:14px;padding-right:14px}.kpi-grid{gap:10px}.kpi-card{border-radius:12px}.tabs-bar{border-radius:12px}.modal{max-height:92dvh;overflow:auto}.btn{min-height:42px}}
+
 </style>
 </head>
 <body>
@@ -1668,14 +1714,26 @@ function printInvoice(id){
   const w=window.open('','_blank','width=900,height=720');if(!w)return alert('Autorisez les fenêtres pop-up pour imprimer la facture.');
   const safe=x=>esc(x||'');
   w.document.open();w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${safe(inv.number)}</title><style>
-  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172746;margin:0;padding:36px;font-size:13px}
-  .head{display:flex;justify-content:space-between;border-bottom:3px solid #1769ed;padding-bottom:18px}.brand{display:flex;align-items:center;gap:12px}
-  .logo{width:52px;height:52px;border-radius:13px;background:linear-gradient(145deg,#0d2d67,#1769ed);color:white;display:grid;place-items:center}.logo svg{width:42px;height:42px;display:block}
-  h1{font-size:22px;margin:0;color:#12366f}.muted{color:#66758d;line-height:1.6}.number{text-align:right}.number h2{color:#1769ed;margin:0 0 8px}
-  .parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:28px 0}.party{border:1px solid #dce4ef;border-radius:10px;padding:14px}.party h3{margin:0 0 10px;color:#1769ed;font-size:12px}
-  table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#f0f5ff;text-align:left}th,td{padding:12px;border:1px solid #dce4ef}.right{text-align:right}
-  .totals{width:330px;margin:18px 0 0 auto}.grand{font-weight:bold;font-size:16px;background:#f0f5ff}.payment{margin-top:18px;padding:12px;background:#f7f9fd;border-radius:8px}
-  .footer{margin-top:48px;border-top:1px solid #dce5f0;padding-top:16px;color:#71819a;font-size:10px;line-height:1.7;text-align:center}.head{align-items:center;padding:0 0 22px;border-bottom:4px solid #174f9e}.logo{width:58px;height:58px;border-radius:16px;background:linear-gradient(145deg,#12366f,#2c7ee0);box-shadow:0 8px 20px rgba(23,89,199,.2)}h1{font-size:25px;letter-spacing:-.7px}.number h2{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#7c8da6}.number strong{display:inline-block;padding:8px 13px;border-radius:8px;background:#edf4ff;color:#174f9e;font-size:16px}.parties{gap:16px;margin:26px 0}.party{border:1px solid #dce5f0;border-radius:13px;padding:17px;background:#fbfcfe;min-height:120px}.party h3{font-size:10px;letter-spacing:1px;color:#6e83a1;margin-bottom:12px}.party strong{font-size:14px;color:#17345e}.muted{font-size:11px;color:#6c7e98;line-height:1.8}table{margin-top:20px;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:12px}th{background:#173f78;color:#fff;font-size:10px;letter-spacing:.5px;text-transform:uppercase}th,td{padding:14px 13px;border:0;border-bottom:1px solid #e3eaf3}td{font-size:12px}tbody tr:last-child td{border-bottom:0}.totals{width:360px;margin:22px 0 0 auto;border:1px solid #dce5f0;border-radius:12px;overflow:hidden}.totals td{padding:11px 14px}.grand{font-size:16px;background:#edf4ff;color:#173f78}.grand td{font-weight:800}.payment{margin-top:22px;padding:15px 17px;background:#f2f7fd;border:1px solid #dce8f6;border-radius:12px;line-height:1.8}.no-print{margin-top:24px;padding:12px 20px;border:0;border-radius:9px;background:#1759c7;color:#fff;font-weight:700;cursor:pointer}@page{size:A4;margin:16mm}@media print{body{padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}.head,.parties,table,.totals,.payment{break-inside:avoid}.footer{margin-top:35px}}
+  *{box-sizing:border-box}
+  body{font-family:'Arial',sans-serif;color:#183328;margin:0;padding:36px;font-size:13px;background:#fff}
+  .head{display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #168653;padding:0 0 22px}
+  .brand{display:flex;align-items:center;gap:14px}.logo{width:58px;height:58px;border-radius:15px;background:linear-gradient(145deg,#116b43,#24a66b);color:#fff;display:grid;place-items:center;box-shadow:0 7px 18px rgba(22,134,83,.18)}
+  .logo svg{width:42px;height:42px;display:block}h1{font-size:25px;margin:0;color:#183328;letter-spacing:-.6px}
+  .muted{font-size:11px;color:#718478;line-height:1.8}.number{text-align:right}.number h2{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#718478;margin:0 0 8px}
+  .number strong{display:inline-block;padding:9px 14px;border-radius:9px;background:#e8f6ee;color:#116b43;font-size:16px}
+  .parties{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:26px 0}
+  .party{border:1px solid #dce8df;border-radius:12px;padding:17px;background:#fbfdfb;min-height:120px}
+  .party h3{margin:0 0 11px;font-size:10px;letter-spacing:1px;color:#168653}.party strong{font-size:14px;color:#183328}
+  table{width:100%;border-collapse:separate;border-spacing:0;margin-top:20px;border:1px solid #dce8df;border-radius:12px;overflow:hidden}
+  th{background:#eaf5ed;color:#285b3f;text-align:left;font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+  th,td{padding:13px;border-bottom:1px solid #e8efe9}tbody tr:last-child td{border-bottom:0}.right{text-align:right}
+  .totals{width:360px;margin:22px 0 0 auto;border:1px solid #dce8df;border-radius:12px;overflow:hidden}
+  .totals td{padding:11px 14px}.grand{font-size:16px;background:#e8f6ee;color:#116b43;font-weight:bold}
+  .payment{margin-top:22px;padding:15px 17px;background:#f1f8f3;border:1px solid #dcebe0;border-radius:12px;line-height:1.8}
+  .footer{margin-top:42px;border-top:1px solid #dce8df;padding-top:16px;color:#718478;font-size:10px;line-height:1.7;text-align:center}
+  .no-print{margin-top:24px;padding:12px 20px;border:0;border-radius:9px;background:#168653;color:#fff;font-weight:700;cursor:pointer}
+  @page{size:A4;margin:16mm}
+  @media print{body{padding:0;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}.head,.parties,table,.totals,.payment{break-inside:avoid}.footer{margin-top:35px}}
   </style></head><body><div class="head"><div class="brand"><div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 34h7V23H7v11Zm12 0h7V15h-7v19Zm12 0h7V7h-7v27Z" fill="currentColor"/><path d="M5 39c12-1 23-8 34-22" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="m33 16 7-2-1 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><h1>${safe(s.name||'SMART COMPTA')}</h1><div class="muted">Gestion comptable & administrative</div></div></div><div class="number"><h2>FACTURE</h2><strong>${safe(inv.number)}</strong><div class="muted">Date : ${safe(inv.date)}</div></div></div>
   <div class="parties"><div class="party"><h3>ÉMETTEUR</h3><strong>${safe(s.name||'SMART COMPTA')}</strong><div class="muted">${safe(s.address)}<br>Tél. : ${safe(s.phone||'0689860651')}<br>${s.email?'Email : '+safe(s.email)+'<br>':''}${s.ice?'ICE : '+safe(s.ice)+'<br>':''}${s.taxId?'IF : '+safe(s.taxId)+'<br>':''}${s.rc?'RC : '+safe(s.rc):''}</div></div><div class="party"><h3>CLIENT</h3><strong>${safe(inv.clientName)}</strong><div class="muted">${safe(inv.clientAddress)}<br>${inv.clientIce?'ICE : '+safe(inv.clientIce)+'<br>':''}${inv.clientIf?'IF : '+safe(inv.clientIf)+'<br>':''}${inv.clientRc?'RC : '+safe(inv.clientRc):''}</div></div></div>
   <table><thead><tr><th>Désignation</th><th class="right">Qté</th><th class="right">Prix unitaire HT</th><th class="right">Total HT</th></tr></thead><tbody><tr><td>${safe(inv.designation)}</td><td class="right">${fmt(inv.quantity)}</td><td class="right">${fmt(inv.unitPrice)} DH</td><td class="right">${fmt(t.ht)} DH</td></tr></tbody></table>
