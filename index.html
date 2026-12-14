@@ -771,7 +771,7 @@ function importBackup(event) {
       invoiceSettings = {name:'SMART COMPTA',phone:'0689860651',address:'',ice:'',taxId:'',rc:'',email:'',...(backup.invoiceSettings||{})};
       save();
       selectedIds.clear();
-      renderTable();
+      renderActiveView();
       alert('Import lancé vers Supabase : ' + steCount + ' STE et ' + ppCount + ' PP.');
     } catch (error) {
       console.error('Erreur import sauvegarde:', error);
@@ -1467,7 +1467,8 @@ function invoiceStatus(inv) {
 function invoiceStatusLabel(inv){return ({paid:'Payée',partial:'Partiellement payée',unpaid:'Non payée'})[invoiceStatus(inv)];}
 function nextInvoiceNumber(){
   const y=new Date().getFullYear(),p='SC-'+y+'-';
-  return p+String(invoices.filter(x=>String(x.number||'').startsWith(p)).length+1).padStart(4,'0');
+  const max=invoices.reduce((n,x)=>{const m=String(x.number||'').match(/^SC-\\d{4}-(\\d+)$/);return m?Math.max(n,Number(m[1])):n;},0);
+  return p+String(max+1).padStart(4,'0');
 }
 function invoiceCompanyOptions(selected){
   return '<option value="">— Sélectionner une société —</option>'+steData.map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(selected)?'selected':'')+'>'+esc(c.nom)+'</option>').join('');
