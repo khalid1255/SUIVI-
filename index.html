@@ -523,6 +523,29 @@
     .tabs-bar { background:rgba(243,246,252,.97); }
   }
 
+  /* Invoices and financial report */
+  #bilan-view,#invoices-view{padding:18px 28px 42px}
+  .finance-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .finance-panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:0 8px 24px rgba(25,52,96,.05)}
+  .finance-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  .finance-kpi{background:linear-gradient(145deg,#fff,#f8fbff);border:1px solid var(--border);border-radius:14px;padding:15px;min-width:0}
+  .finance-kpi small{display:block;color:var(--text2);font-weight:700;font-size:10px;text-transform:uppercase}
+  .finance-kpi strong{display:block;color:#14213d;font:800 19px var(--mono);margin-top:8px;overflow-wrap:anywhere}
+  .finance-table-wrap{overflow-x:auto}.finance-table{min-width:760px}.finance-table td{white-space:nowrap}
+  .invoice-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .invoice-form-grid .form-group.full{grid-column:1/-1}
+  .invoice-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;border-radius:10px;background:#f1f6ff;border:1px solid #dce8fb}
+  .invoice-preview small{display:block;color:#62728b;font-size:10px;font-weight:700;text-transform:uppercase}
+  .invoice-preview strong{display:block;color:#172746;margin-top:4px;font:700 14px var(--mono);overflow-wrap:anywhere}
+  .invoice-settings{margin-top:12px;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .invoice-settings summary{cursor:pointer;color:#315b9f;font-weight:700;font-size:12px}
+  .invoice-settings .invoice-form-grid{margin-top:12px}
+  .invoice-status{display:inline-flex;padding:4px 9px;border-radius:20px;font-size:10px;font-weight:800}
+  .invoice-status.paid{color:#087a58;background:#e7f8f1}.invoice-status.partial{color:#9a6500;background:#fff4d9}.invoice-status.unpaid{color:#c33448;background:#ffedf0}
+  .finance-empty{text-align:center;padding:32px 14px;color:var(--text2)}
+  @media(max-width:768px){#bilan-view,#invoices-view{padding:14px}.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.finance-kpi{padding:12px}.finance-kpi strong{font-size:15px}.invoice-form-grid{grid-template-columns:1fr}.invoice-form-grid .form-group.full{grid-column:auto}.invoice-preview{gap:5px;padding:9px}.invoice-preview strong{font-size:12px}}
+  @media(max-width:420px){.finance-toolbar .btn{width:100%;justify-content:center}}
+
 </style>
 </head>
 <body>
@@ -569,12 +592,10 @@
 
 <div class="tabs-bar">
   <div class="tabs">
-    <div class="tab active" onclick="switchTab('ste',this)">
-      Sociétés (STE) <span class="tab-badge" id="ste-count">0</span>
-    </div>
-    <div class="tab" onclick="switchTab('pp',this)">
-      Personnes Physiques (PP) <span class="tab-badge" id="pp-count">0</span>
-    </div>
+    <div class="tab active" onclick="switchTab('ste',this)">Sociétés (STE) <span class="tab-badge" id="ste-count">0</span></div>
+    <div class="tab" onclick="switchTab('pp',this)">Personnes Physiques (PP) <span class="tab-badge" id="pp-count">0</span></div>
+    <div class="tab" onclick="switchSection('bilan',this)">Bilan</div>
+    <div class="tab" onclick="switchSection('invoices',this)">Factures</div>
   </div>
 </div>
 
@@ -594,6 +615,18 @@
     <tbody id="table-body"></tbody>
     <tfoot id="table-foot"></tfoot>
   </table>
+</div>
+<div id="bilan-view" style="display:none"></div>
+<div id="invoices-view" style="display:none"></div>
+<div class="modal-bg" id="invoice-bg">
+  <div class="modal" style="width:min(760px,96vw)">
+    <h2 id="invoice-modal-title">Nouvelle facture</h2>
+    <div id="invoice-modal-form"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeInvoiceForm()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveInvoice()">Enregistrer la facture</button>
+    </div>
+  </div>
 </div>
 
 <!-- Add/Edit Client Modal -->
@@ -638,6 +671,9 @@ let periods = {
   ste: { tva: 'TVA T3 2025', is: 'IS 2025', etat9421: 'ETAT 9421 2025', pvago: 'PV AGO 2025', patente: 'PATENTE' },
   pp:  { tva: 'TVA 2026', ir: 'IR 2025', etat9421: 'ETAT 9421 2025' }
 };
+let invoices = [];
+let invoiceSettings = {name:'SMART COMPTA',phone:'0689860651',address:'',ice:'',taxId:'',rc:'',email:''};
+let currentView = 'clients', bilanCompanyFilter = 'all', bilanMonthFilter = '';
 
 // Client data is loaded from the authenticated Supabase cloud only.
 let steData = [];
@@ -659,7 +695,7 @@ const nextId = () => {
 };
 
 function currentCloudPayload() {
-  return { ste: steData, pp: ppData, periods };
+  return { ste: steData, pp: ppData, periods, invoices, invoiceSettings };
 }
 function save() {
   // All existing edit/add/delete handlers call save(); route them to cloud autosave.
@@ -680,7 +716,9 @@ function exportBackup() {
       exportedAt: new Date().toISOString(),
       ste: steData,
       pp: ppData,
-      periods
+      periods,
+      invoices,
+      invoiceSettings
     };
 
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
@@ -729,6 +767,8 @@ function importBackup(event) {
       steData = backup.ste;
       ppData = backup.pp;
       periods = backup.periods;
+      invoices = Array.isArray(backup.invoices) ? backup.invoices : [];
+      invoiceSettings = {name:'SMART COMPTA',phone:'0689860651',address:'',ice:'',taxId:'',rc:'',email:'',...(backup.invoiceSettings||{})};
       save();
       selectedIds.clear();
       renderTable();
@@ -775,15 +815,29 @@ function esc(s) {
 
 // ─── TABS ──────────────────────────────────────────────────────────
 function switchTab(tab, el) {
-  currentTab = tab;
-  selectedIds.clear();
+  currentTab = tab; currentView = 'clients'; selectedIds.clear();
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active');
-  renderTable();
+  el.classList.add('active'); renderActiveView();
+}
+function switchSection(section, el) {
+  currentView = section;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderActiveView();
+}
+function renderActiveView() {
+  if(currentView==='bilan') renderBilan();
+  else if(currentView==='invoices') renderInvoices();
+  else renderTable();
 }
 
 // ─── RENDER ────────────────────────────────────────────────────────
 function renderTable() {
+  if(currentView!=='clients') return;
+  document.querySelector('.toolbar').style.display='';
+  document.querySelector('.table-wrap').style.display='';
+  document.getElementById('summary-bar').style.display='';
+  document.getElementById('bilan-view').style.display='none';
+  document.getElementById('invoices-view').style.display='none';
   const isSTE = currentTab === 'ste';
   const p = periods[currentTab];
   const q = (document.getElementById('search-input').value||'').trim().toLowerCase();
@@ -1161,7 +1215,11 @@ function updateAuthUI(session) {
     }
     steData = [];
     ppData = [];
+    invoices = [];
     selectedIds.clear();
+    currentView = 'clients';
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    const firstTab=document.querySelector('.tabs .tab'); if(firstTab) firstTab.classList.add('active');
     renderTable();
     setCloudStatus('Connexion requise pour accéder à SUIVI.');
   }
@@ -1219,12 +1277,11 @@ function validateCloudPayload(payload) {
     !!payload.periods.ste && !!payload.periods.pp;
 }
 function applyCloudPayload(payload) {
-  steData = payload.ste;
-  ppData = payload.pp;
-  periods = payload.periods;
+  steData = payload.ste; ppData = payload.pp; periods = payload.periods;
+  invoices = Array.isArray(payload.invoices) ? payload.invoices : [];
+  invoiceSettings = {name:'SMART COMPTA',phone:'0689860651',address:'',ice:'',taxId:'',rc:'',email:'',...(payload.invoiceSettings||{})};
   cloudLastSnapshot = JSON.stringify(currentCloudPayload());
-  selectedIds.clear();
-  renderTable();
+  selectedIds.clear(); renderActiveView();
 }
 async function fetchAndApplyCloud({ silent = false, confirmReplace = false } = {}) {
   const result = await callSuiviSync('load');
@@ -1394,7 +1451,160 @@ function initializeSuiviAuth() {
 }
 window.addEventListener('suivi-supabase-ready', initializeSuiviAuth);
 
-// ─── INIT ─────────────────────────────────────────────────────────
+
+/* ─── FACTURES + BILAN : données incluses dans le payload Supabase chiffré ─── */
+let editingInvoiceId = null;
+function invoiceTotals(inv) {
+  const ht=Math.round((Number(inv.quantity||0)*Number(inv.unitPrice||0)+Number.EPSILON)*100)/100;
+  const rate=inv.tvaRate==='exempt'?0:Math.max(0,Number(inv.tvaRate)||0);
+  const vat=Math.round((ht*rate/100+Number.EPSILON)*100)/100;
+  return {ht,vat,ttc:Math.round((ht+vat+Number.EPSILON)*100)/100};
+}
+function invoiceStatus(inv) {
+  const paid=Number(inv.paidAmount)||0,total=invoiceTotals(inv).ttc;
+  return paid>=total&&total>0?'paid':paid>0?'partial':'unpaid';
+}
+function invoiceStatusLabel(inv){return ({paid:'Payée',partial:'Partiellement payée',unpaid:'Non payée'})[invoiceStatus(inv)];}
+function nextInvoiceNumber(){
+  const y=new Date().getFullYear(),p='SC-'+y+'-';
+  return p+String(invoices.filter(x=>String(x.number||'').startsWith(p)).length+1).padStart(4,'0');
+}
+function invoiceCompanyOptions(selected){
+  return '<option value="">— Sélectionner une société —</option>'+steData.map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(selected)?'selected':'')+'>'+esc(c.nom)+'</option>').join('');
+}
+function openInvoiceForm(id){
+  if(!cloudReady)return alert('Attendez le chargement des données cloud.');
+  const old=id==null?null:invoices.find(x=>String(x.id)===String(id)); if(id!=null&&!old)return;
+  const s=invoiceSettings||{},d=old?old.date:new Date().toISOString().slice(0,10);
+  document.getElementById('invoice-modal-title').textContent=old?'Modifier la facture '+old.number:'Nouvelle facture SMART COMPTA';
+  document.getElementById('invoice-modal-form').innerHTML=`
+    <div class="invoice-form-grid">
+      <div class="form-group"><label>Société cliente *</label><select id="inv_client" onchange="fillInvoiceClientDetails(this.value)" required>${invoiceCompanyOptions(old?old.clientId:'')}</select></div>
+      <div class="form-group"><label>Date de facture *</label><input id="inv_date" type="date" value="${esc(d)}" required></div>
+      <div class="form-group full"><label>Désignation *</label><input id="inv_designation" value="${esc(old?old.designation:'')}" placeholder="Tenue comptable, déclarations fiscales..." required></div>
+      <div class="form-group"><label>Quantité</label><input id="inv_qty" type="number" min="0.01" step="0.01" value="${old?Number(old.quantity||1):1}" oninput="updateInvoicePreview()"></div>
+      <div class="form-group"><label>Prix unitaire HT (DH)</label><input id="inv_price" type="number" min="0" step="0.01" value="${old?Number(old.unitPrice||0):''}" oninput="updateInvoicePreview()"></div>
+      <div class="form-group"><label>TVA</label><select id="inv_tva" onchange="updateInvoicePreview()">
+        <option value="20" ${old&&old.tvaRate==='20'?'selected':''}>20 %</option><option value="14" ${old&&old.tvaRate==='14'?'selected':''}>14 %</option>
+        <option value="10" ${old&&old.tvaRate==='10'?'selected':''}>10 %</option><option value="7" ${old&&old.tvaRate==='7'?'selected':''}>7 %</option>
+        <option value="exempt" ${old&&old.tvaRate==='exempt'?'selected':''}>Exonéré (0 %)</option>
+      </select></div>
+      <div class="form-group"><label>Déjà réglé (DH TTC)</label><input id="inv_paid" type="number" min="0" step="0.01" value="${old?Number(old.paidAmount||0):0}" oninput="updateInvoicePreview()"></div>
+      <div class="form-group"><label>ICE client</label><input id="inv_ice" value="${esc(old?old.clientIce:'')}"></div>
+      <div class="form-group"><label>IF client</label><input id="inv_if" value="${esc(old?old.clientIf:'')}"></div>
+      <div class="form-group"><label>RC client</label><input id="inv_rc" value="${esc(old?old.clientRc:'')}"></div>
+      <div class="form-group full"><label>Adresse client</label><input id="inv_address" value="${esc(old?old.clientAddress:'')}"></div>
+      <div class="form-group full"><label>Note / mention complémentaire</label><input id="inv_note" value="${esc(old?old.note:'')}" placeholder="Référence ou motif d'exonération"></div>
+      <div class="form-group full"><div class="invoice-preview"><div><small>Total HT</small><strong id="inv_preview_ht">0,00 DH</strong></div><div><small>TVA</small><strong id="inv_preview_vat">0,00 DH</strong></div><div><small>Total TTC</small><strong id="inv_preview_ttc">0,00 DH</strong></div></div></div>
+    </div>
+    <details class="invoice-settings"><summary>Coordonnées SMART COMPTA (à compléter si nécessaire)</summary>
+      <div class="invoice-form-grid">
+        <div class="form-group"><label>Nom émetteur</label><input id="issuer_name" value="${esc(s.name||'SMART COMPTA')}"></div>
+        <div class="form-group"><label>Téléphone</label><input id="issuer_phone" value="${esc(s.phone||'0689860651')}"></div>
+        <div class="form-group"><label>ICE émetteur</label><input id="issuer_ice" value="${esc(s.ice||'')}"></div>
+        <div class="form-group"><label>IF émetteur</label><input id="issuer_if" value="${esc(s.taxId||'')}"></div>
+        <div class="form-group"><label>RC émetteur</label><input id="issuer_rc" value="${esc(s.rc||'')}"></div>
+        <div class="form-group"><label>Email</label><input id="issuer_email" type="email" value="${esc(s.email||'')}"></div>
+        <div class="form-group full"><label>Adresse émetteur</label><input id="issuer_address" value="${esc(s.address||'')}"></div>
+      </div>
+    </details>`;
+  document.getElementById('invoice-bg').classList.add('open');
+  if(old)fillInvoiceClientDetails(old.clientId,true);
+  updateInvoicePreview();
+}
+function fillInvoiceClientDetails(id,keep=false){
+  const c=steData.find(x=>String(x.id)===String(id));if(!c||keep)return;
+  document.getElementById('inv_ice').value=c.ice||'';
+  document.getElementById('inv_if').value=c.if||'';
+  document.getElementById('inv_rc').value=c.rc||'';
+  document.getElementById('inv_address').value=c.adresse||c.address||'';
+}
+function closeInvoiceForm(){document.getElementById('invoice-bg').classList.remove('open');}
+function updateInvoicePreview(){
+  const q=Math.max(0,Number(document.getElementById('inv_qty')?.value)||0);
+  const p=Math.max(0,Number(document.getElementById('inv_price')?.value)||0);
+  const r=document.getElementById('inv_tva')?.value||'20',ht=Math.round(q*p*100)/100;
+  const vat=Math.round(ht*(r==='exempt'?0:Number(r)||0))/100,ttc=Math.round((ht+vat)*100)/100;
+  const put=(id,n)=>{const e=document.getElementById(id);if(e)e.textContent=fmt(n)+' DH';};
+  put('inv_preview_ht',ht);put('inv_preview_vat',vat);put('inv_preview_ttc',ttc);
+}
+function saveInvoice(){
+  const clientId=document.getElementById('inv_client').value,client=steData.find(x=>String(x.id)===String(clientId));
+  const designation=document.getElementById('inv_designation').value.trim(),date=document.getElementById('inv_date').value;
+  const quantity=Number(document.getElementById('inv_qty').value),unitPrice=Number(document.getElementById('inv_price').value);
+  const tvaRate=document.getElementById('inv_tva').value,paidAmount=Math.round((Number(document.getElementById('inv_paid').value)||0)*100)/100;
+  if(!client)return alert('Sélectionnez une société cliente.');
+  if(!designation||!date)return alert('La désignation et la date sont obligatoires.');
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitPrice)||unitPrice<0)return alert('Vérifiez la quantité et le prix unitaire.');
+  const old=editingInvoiceId?invoices.find(x=>String(x.id)===String(editingInvoiceId)):null;
+  const rec={id:old?old.id:Date.now(),number:old?old.number:nextInvoiceNumber(),date,clientId:String(client.id),clientName:client.nom,
+    clientIce:document.getElementById('inv_ice').value.trim(),clientIf:document.getElementById('inv_if').value.trim(),
+    clientRc:document.getElementById('inv_rc').value.trim(),clientAddress:document.getElementById('inv_address').value.trim(),
+    designation,quantity,unitPrice,tvaRate,paidAmount,note:document.getElementById('inv_note').value.trim()};
+  if(paidAmount>invoiceTotals(rec).ttc)return alert('Le montant réglé ne peut pas dépasser le total TTC.');
+  invoiceSettings={name:document.getElementById('issuer_name').value.trim()||'SMART COMPTA',phone:document.getElementById('issuer_phone').value.trim()||'0689860651',
+    ice:document.getElementById('issuer_ice').value.trim(),taxId:document.getElementById('issuer_if').value.trim(),rc:document.getElementById('issuer_rc').value.trim(),
+    email:document.getElementById('issuer_email').value.trim(),address:document.getElementById('issuer_address').value.trim()};
+  if(old){const i=invoices.findIndex(x=>String(x.id)===String(old.id));if(i>=0)invoices[i]=rec;}else invoices.push(rec);
+  editingInvoiceId=null;save();closeInvoiceForm();renderInvoices();
+}
+function startNewInvoice(){editingInvoiceId=null;openInvoiceForm();}
+function editInvoice(id){editingInvoiceId=id;openInvoiceForm(id);}
+function deleteInvoice(id){if(!confirm('Supprimer cette facture ?'))return;invoices=invoices.filter(x=>String(x.id)!==String(id));save();renderInvoices();}
+function invoiceRowHtml(inv){
+  const t=invoiceTotals(inv),st=invoiceStatus(inv);
+  return '<tr data-invoice-search="'+esc((inv.number+' '+inv.clientName).toLowerCase())+'"><td><strong>'+esc(inv.number)+'</strong></td><td>'+esc(inv.date)+'</td><td>'+esc(inv.clientName)+'</td><td class="amt">'+fmt(t.ttc)+' DH</td><td class="amt amt-paid">'+fmt(inv.paidAmount)+' DH</td><td><span class="invoice-status '+st+'">'+invoiceStatusLabel(inv)+'</span></td><td><button class="btn btn-ghost" onclick="printInvoice('+Number(inv.id)+')">PDF</button> <button class="btn btn-ghost" onclick="editInvoice('+Number(inv.id)+')">✎</button> <button class="btn btn-ghost" onclick="deleteInvoice('+Number(inv.id)+')">×</button></td></tr>';
+}
+function renderInvoices(){
+  currentView='invoices';document.querySelector('.toolbar').style.display='none';document.querySelector('.table-wrap').style.display='none';
+  document.getElementById('summary-bar').style.display='none';document.getElementById('bilan-view').style.display='none';
+  const v=document.getElementById('invoices-view');v.style.display='block';
+  const rows=[...invoices].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  v.innerHTML='<div class="finance-toolbar"><button class="btn btn-primary" onclick="startNewInvoice()">+ Nouvelle facture</button><span style="color:var(--text2);font-size:12px">'+invoices.length+' facture(s)</span><input class="search" style="margin-left:auto" id="invoice-search" placeholder="Rechercher facture ou société..." oninput="filterInvoiceRows()"></div><div class="finance-panel finance-table-wrap"><table class="finance-table"><thead><tr><th>N° Facture</th><th>Date</th><th>Société</th><th class="amt">TTC</th><th class="amt">Réglé</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="invoice-rows">'+rows.map(invoiceRowHtml).join('')+'</tbody></table>'+(rows.length?'':'<div class="finance-empty">Aucune facture. Cliquez sur « Nouvelle facture » pour commencer.</div>')+'</div>';
+}
+function filterInvoiceRows(){const q=(document.getElementById('invoice-search').value||'').trim().toLowerCase();document.querySelectorAll('#invoice-rows tr').forEach(r=>r.style.display=r.dataset.invoiceSearch.includes(q)?'':'none');}
+function renderBilan(){
+  currentView='bilan';document.querySelector('.toolbar').style.display='none';document.querySelector('.table-wrap').style.display='none';
+  document.getElementById('summary-bar').style.display='none';document.getElementById('invoices-view').style.display='none';
+  const v=document.getElementById('bilan-view');v.style.display='block';
+  const rows=invoices.filter(x=>(bilanCompanyFilter==='all'||String(x.clientId)===String(bilanCompanyFilter))&&(!bilanMonthFilter||String(x.date||'').slice(0,7)===bilanMonthFilter));
+  const total=rows.reduce((s,x)=>s+invoiceTotals(x).ttc,0),vat=rows.reduce((s,x)=>s+invoiceTotals(x).vat,0);
+  const collected=rows.reduce((s,x)=>s+(Number(x.paidAmount)||0),0),remaining=Math.max(0,total-collected);
+  const companyOptions=steData.map(c=>'<option value="'+esc(c.id)+'" '+(String(c.id)===String(bilanCompanyFilter)?'selected':'')+'>'+esc(c.nom)+'</option>').join('');
+  v.innerHTML='<div class="finance-toolbar"><select class="search" style="width:auto;min-width:210px" onchange="bilanCompanyFilter=this.value;renderBilan()"><option value="all">Toutes les sociétés</option>'+companyOptions+'</select><input class="search" style="width:auto" type="month" value="'+esc(bilanMonthFilter)+'" onchange="bilanMonthFilter=this.value;renderBilan()"><button class="btn btn-ghost" onclick="bilanMonthFilter=\'\';bilanCompanyFilter=\'all\';renderBilan()">Réinitialiser</button></div>'+
+  '<div class="finance-kpis"><div class="finance-kpi"><small>Total facturé TTC</small><strong>'+fmt(total)+' DH</strong></div><div class="finance-kpi"><small>Total encaissé</small><strong style="color:var(--green)">'+fmt(collected)+' DH</strong></div><div class="finance-kpi"><small>Reste à encaisser</small><strong style="color:var(--red)">'+fmt(remaining)+' DH</strong></div><div class="finance-kpi"><small>TVA facturée</small><strong>'+fmt(vat)+' DH</strong></div></div>'+
+  '<div class="finance-panel finance-table-wrap"><table class="finance-table"><thead><tr><th>Date</th><th>Facture</th><th>Société</th><th class="amt">HT</th><th class="amt">TVA</th><th class="amt">TTC</th><th class="amt">Encaissé</th><th class="amt">Reste</th></tr></thead><tbody>'+
+  [...rows].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>{const t=invoiceTotals(x),p=Number(x.paidAmount)||0;return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.number)+'</td><td>'+esc(x.clientName)+'</td><td class="amt">'+fmt(t.ht)+'</td><td class="amt">'+fmt(t.vat)+'</td><td class="amt">'+fmt(t.ttc)+'</td><td class="amt amt-paid">'+fmt(p)+'</td><td class="amt amt-reste">'+fmt(Math.max(0,t.ttc-p))+'</td></tr>';}).join('')+
+  '</tbody></table>'+(rows.length?'':'<div class="finance-empty">Aucune facture pour cette période ou société.</div>')+'<p style="padding:12px;color:var(--text2);font-size:11px">Bilan calculé sur les factures enregistrées. Les anciens honoraires des dossiers ne sont pas ajoutés automatiquement.</p></div>';
+}
+function printInvoice(id){
+  const inv=invoices.find(x=>String(x.id)===String(id));if(!inv)return;
+  const s=invoiceSettings||{},t=invoiceTotals(inv),paid=Number(inv.paidAmount)||0,rest=Math.max(0,t.ttc-paid);
+  const label=inv.tvaRate==='exempt'?'TVA exonérée':'TVA '+inv.tvaRate+' %';
+  const w=window.open('','_blank','width=900,height=720');if(!w)return alert('Autorisez les fenêtres pop-up pour imprimer la facture.');
+  const safe=x=>esc(x||'');
+  w.document.open();w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${safe(inv.number)}</title><style>
+  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172746;margin:0;padding:36px;font-size:13px}
+  .head{display:flex;justify-content:space-between;border-bottom:3px solid #1769ed;padding-bottom:18px}.brand{display:flex;align-items:center;gap:12px}
+  .logo{width:52px;height:52px;border-radius:13px;background:linear-gradient(145deg,#0d2d67,#1769ed);color:white;display:grid;place-items:center;font-weight:900;font-size:18px}
+  h1{font-size:22px;margin:0;color:#12366f}.muted{color:#66758d;line-height:1.6}.number{text-align:right}.number h2{color:#1769ed;margin:0 0 8px}
+  .parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:28px 0}.party{border:1px solid #dce4ef;border-radius:10px;padding:14px}.party h3{margin:0 0 10px;color:#1769ed;font-size:12px}
+  table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#f0f5ff;text-align:left}th,td{padding:12px;border:1px solid #dce4ef}.right{text-align:right}
+  .totals{width:330px;margin:18px 0 0 auto}.grand{font-weight:bold;font-size:16px;background:#f0f5ff}.payment{margin-top:18px;padding:12px;background:#f7f9fd;border-radius:8px}
+  .footer{margin-top:55px;border-top:1px solid #dce4ef;padding-top:12px;color:#66758d;font-size:11px}@media print{body{padding:18mm}.no-print{display:none}}
+  </style></head><body><div class="head"><div class="brand"><div class="logo">SC</div><div><h1>${safe(s.name||'SMART COMPTA')}</h1><div class="muted">Gestion comptable & administrative</div></div></div><div class="number"><h2>FACTURE</h2><strong>${safe(inv.number)}</strong><div class="muted">Date : ${safe(inv.date)}</div></div></div>
+  <div class="parties"><div class="party"><h3>ÉMETTEUR</h3><strong>${safe(s.name||'SMART COMPTA')}</strong><div class="muted">${safe(s.address)}<br>Tél. : ${safe(s.phone||'0689860651')}<br>${s.email?'Email : '+safe(s.email)+'<br>':''}${s.ice?'ICE : '+safe(s.ice)+'<br>':''}${s.taxId?'IF : '+safe(s.taxId)+'<br>':''}${s.rc?'RC : '+safe(s.rc):''}</div></div><div class="party"><h3>CLIENT</h3><strong>${safe(inv.clientName)}</strong><div class="muted">${safe(inv.clientAddress)}<br>${inv.clientIce?'ICE : '+safe(inv.clientIce)+'<br>':''}${inv.clientIf?'IF : '+safe(inv.clientIf)+'<br>':''}${inv.clientRc?'RC : '+safe(inv.clientRc):''}</div></div></div>
+  <table><thead><tr><th>Désignation</th><th class="right">Qté</th><th class="right">Prix unitaire HT</th><th class="right">Total HT</th></tr></thead><tbody><tr><td>${safe(inv.designation)}</td><td class="right">${fmt(inv.quantity)}</td><td class="right">${fmt(inv.unitPrice)} DH</td><td class="right">${fmt(t.ht)} DH</td></tr></tbody></table>
+  <table class="totals"><tr><td>Total HT</td><td class="right">${fmt(t.ht)} DH</td></tr><tr><td>${label}</td><td class="right">${fmt(t.vat)} DH</td></tr><tr class="grand"><td>Total TTC</td><td class="right">${fmt(t.ttc)} DH</td></tr></table>
+  ${inv.tvaRate==='exempt'?'<p class="muted">TVA exonérée — motif / référence : '+safe(inv.note||'À préciser selon le régime applicable')+'</p>':''}
+  <div class="payment"><strong>Règlement : ${invoiceStatusLabel(inv)}</strong><br>Réglé : ${fmt(paid)} DH — Reste : ${fmt(rest)} DH</div>
+  ${inv.note&&inv.tvaRate!=='exempt'?'<p class="muted">'+safe(inv.note)+'</p>':''}<div class="footer">${safe(s.name||'SMART COMPTA')} · Tél. ${safe(s.phone||'0689860651')}<br>Merci pour votre confiance.</div>
+  <button class="no-print" onclick="window.print()">Imprimer / Enregistrer en PDF</button></body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),300);
+}
+document.getElementById('invoice-bg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeInvoiceForm();});
+
+ // ─── INIT ─────────────────────────────────────────────────────────
 renderTable();
 </script>
 </body>
